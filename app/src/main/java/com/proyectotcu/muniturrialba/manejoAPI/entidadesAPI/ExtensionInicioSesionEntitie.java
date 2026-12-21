@@ -49,6 +49,7 @@ public class ExtensionInicioSesionEntitie implements Parcelable {
     @Expose
     private String ultima_Conexion;
 
+
     protected ExtensionInicioSesionEntitie(Parcel tipo) {
         nombre = tipo.readString();
         apellido_1 = tipo.readString();
@@ -92,6 +93,7 @@ public class ExtensionInicioSesionEntitie implements Parcelable {
         dest.writeString(fecha_Inicio_Sesion);
         dest.writeString(ultima_Conexion);
     }
+
 
     public String getNombre() {
         return nombre;
@@ -172,6 +174,4 @@ public class ExtensionInicioSesionEntitie implements Parcelable {
     public void setUltima_Conexion(String ultimaConexion) {
         this.ultima_Conexion = ultimaConexion;
     }
-
-
 }

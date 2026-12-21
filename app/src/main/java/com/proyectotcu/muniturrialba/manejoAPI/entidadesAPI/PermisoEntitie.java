@@ -4,34 +4,33 @@ import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 
 public class PermisoEntitie {
-
     @SerializedName("leer")
     @Expose
     private Boolean leer;
+
     @SerializedName("crear")
     @Expose
     private Boolean crear;
+
     @SerializedName("actualizar")
     @Expose
     private Boolean actualizar;
+
     @SerializedName("eliminar")
     @Expose
     private Boolean eliminar;
+
     @SerializedName("descargar")
     @Expose
     private Boolean descargar;
+
     @SerializedName("compartir")
     @Expose
     private Boolean compartir;
 
 
-    /* Este constructor parametrizado, nos ayudara -
-     * a realizar aquellos procesos donde se necesita -
-     * enviar, actualizar o eliminar información de los -
-     * usuarios. Además de indicarle al sistema, donde -
-     * debe guardar la información respectivamente. */
-    public PermisoEntitie(boolean Leer, boolean Crear, boolean Actualizar,
-                          boolean Eliminar, boolean Descargar, boolean Compartir) {
+    public PermisoEntitie(boolean Leer, boolean Crear, boolean Actualizar, boolean Eliminar, boolean Descargar,
+                          boolean Compartir) {
         this.leer = Leer;
         this.crear = Crear;
         this.actualizar = Actualizar;
@@ -39,7 +38,6 @@ public class PermisoEntitie {
         this.descargar = Descargar;
         this.compartir = Compartir;
     }
-
 
 
     public Boolean getLeer() {

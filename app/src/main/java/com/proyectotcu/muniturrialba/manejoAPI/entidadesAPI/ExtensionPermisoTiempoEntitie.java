@@ -53,6 +53,7 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
     @Expose
     private Integer id_Empleado;
 
+
     protected ExtensionPermisoTiempoEntitie(Parcel tipo) {
         nombre = tipo.readString();
         apellido_1 = tipo.readString();
@@ -104,7 +105,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
         this.nombre = nombre;
     }
 
-
     public String getApellido_1() {
         return apellido_1;
     }
@@ -121,7 +121,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
         this.apellido_2 = apellido2;
     }
 
-
     public String getCedula() {
         return cedula;
     }
@@ -129,7 +128,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
     public void setCedula(String cedula) {
         this.cedula = cedula;
     }
-
 
     public String getDepartamento() {
         return departamento;
@@ -139,7 +137,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
         this.departamento = departamento;
     }
 
-
     public String getTipoPermiso() {
         return tipo_Permiso;
     }
@@ -147,7 +144,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
     public void setTipoPermiso(String tipoPermiso) {
         this.tipo_Permiso = tipoPermiso;
     }
-
 
     public String getDescripcion() {
         return descripcion;
@@ -157,7 +153,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
         this.descripcion = descripcion;
     }
 
-
     public String getFechaAsignacion() {
         return fecha_Asignacion;
     }
@@ -165,7 +160,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
     public void setFechaAsignacion(String fechaAsignacion) {
         this.fecha_Asignacion = fechaAsignacion;
     }
-
 
     public String getFechaFinalizacion() {
         return fecha_Finalizacion;
@@ -175,7 +169,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
         this.fecha_Finalizacion = fechaFinalizacion;
     }
 
-
     public Boolean getEstadoPermiso() {
         return estado_Permiso;
     }
@@ -183,7 +176,6 @@ public class ExtensionPermisoTiempoEntitie implements Parcelable {
     public void setEstadoPermiso(Boolean estadoPermiso) {
         this.estado_Permiso = estadoPermiso;
     }
-
 
     public Integer getIdEmpleado() {
         return id_Empleado;

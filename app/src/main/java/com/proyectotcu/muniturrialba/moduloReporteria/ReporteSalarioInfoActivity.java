@@ -13,6 +13,7 @@ import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.widget.CheckBox;
@@ -43,6 +44,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class ReporteSalarioInfoActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -55,8 +57,8 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
             margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido, paddingEndContenido;
 
     TableRow.LayoutParams parametrosCheckBox, parametrosContenido;
-
     String tipoAccionRecorrido, tipoRegresoRecorrido;
+
     TableRow nuevaFila;
     CheckBox campoCheckBox;
 
@@ -64,8 +66,9 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
     ArrayList<ExtensionSalarioEntitie> Lista_Tabla = new ArrayList<>();
 
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+    //Interfaz que contiene los métodos de la entidad salario.
     SalarioInterface salarioInterface;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,15 +86,25 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
         listaSalarioInfoBinding.txtMensajeInfoSalarioLista.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
+            /* Aqui lo que se hace es obtener todos los datos para saber quién y donde se debe -
+             * de regresar luego de terminar la acción que se estaria haciendo en esta clase. */
             tipoAccionRecorrido = getIntent().getStringExtra("Tipo_De_Accion");
             tipoRegresoRecorrido = getIntent().getStringExtra("Regresar");
 
-            SharedPreferences archivoXML = this.getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. */
+            SharedPreferences archivoXML = this.getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
+
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                listaSalarioInfoBinding.svBuscarInfoSalarioLista.setTooltipText("Sirve para buscar el nombre de un empleado(a) que esta relacionado a un registro de salario respectivamente. ");
+            }
 
             listaSalarioInfoBinding.svBuscarInfoSalarioLista.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
                 @Override
@@ -101,7 +114,7 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
 
                 @Override
                 public boolean onQueryTextSubmit(String query) {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, query);
+                    BuscarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
                     listaSalarioInfoBinding.svBuscarInfoSalarioLista.clearFocus();
                     return true;
                 }
@@ -110,16 +123,20 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
             listaSalarioInfoBinding.svBuscarInfoSalarioLista.setOnCloseListener(new SearchView.OnCloseListener() {
                 @Override
                 public boolean onClose() {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
+                    BuscarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
                     listaSalarioInfoBinding.svBuscarInfoSalarioLista.clearFocus();
                     listaSalarioInfoBinding.svBuscarInfoSalarioLista.setIconifiedByDefault(true);
                     return false;
                 }
             });
 
+
+            /* Aqui lo que se esta haciendo es validar que tipo de clase del reporte salarial esta solicitando -
+             * la información de los salarios respectivamente. */
             if("Generar_ReporteSalario".equals(tipoAccionRecorrido)) {
-                listaSalarioInfoBinding.btnConfirmarInfoSalarioLista.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteSalarioInfoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaSalarioInfoBinding.btnConfirmarInfoSalarioLista.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteSalarioInfoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de añadir estos registros extras?")
                             .setTitle("Confirmar Registro Extra.");
 
@@ -144,8 +161,9 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
             }
 
             if("Editar_ReporteSalario".equals(tipoAccionRecorrido)) {
-                listaSalarioInfoBinding.btnConfirmarInfoSalarioLista.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteSalarioInfoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaSalarioInfoBinding.btnConfirmarInfoSalarioLista.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteSalarioInfoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de añadir estos registros extras?")
                             .setTitle("Confirmar Registro Extra.");
 
@@ -169,7 +187,7 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                 });
             }
 
-            MostrarReportesSalario(tokenGuardado, null, false);
+            MostrarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
 
         } catch (Exception error) {
             listaSalarioInfoBinding.svBuscarInfoSalarioLista.setVisibility(GONE);
@@ -197,15 +215,15 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                /* Aqui lo que se esta haciendo es validar que tipo de clase se debe de regresar cuando el -
+                 * usuario(a) decida darle al botón de hacia atrás respectivamente. */
                 if("ReporteSalarioGenerar".equals(tipoRegresoRecorrido)) {
                     Intent intentRegreso = new Intent(ReporteSalarioInfoActivity.this, ReporteSalarioGenerarActivity.class);
 
-                    /* Si regresa a: ReporteUsuarioGenerarActivity, quiere decir que el usuario no quiso añadir otro -
-                     * dato, por lo que entonces se indica que la autorización estaria en falso para que muestre los -
-                     * datos que el usuario selecciono originalmente. */
                     ReporteSalarioGenerarActivity.AutorizacionSalario = false;
 
                     startActivity(intentRegreso);
@@ -216,9 +234,6 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                 if("ReporteSalarioEditar".equals(tipoRegresoRecorrido)) {
                     Intent intentRegreso = new Intent(ReporteSalarioInfoActivity.this, ReporteSalarioEditarActivity.class);
 
-                    /* Si regresa a: ReporteUsuarioGenerarActivity, quiere decir que el usuario no quiso añadir otro -
-                     * dato, por lo que entonces se indica que la autorización estaria en falso para que muestre los -
-                     * datos que el usuario selecciono originalmente. */
                     ReporteSalarioEditarActivity.AutorizacionSalarioEditar = false;
 
                     startActivity(intentRegreso);
@@ -230,19 +245,22 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
     }
 
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionSalarioEntitie> listaDatos, String textoIngresado) {
+    /* Metodo que sirve para buscar los salarios dentro de la aplicación -
+     * móvil respectivamente. */
+    private void BuscarSalarios(String tokenAcceso, String tokenRefrescado, List<ExtensionSalarioEntitie> listaDatos,
+                                String textoIngresado) {
         try {
             List<ExtensionSalarioEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarReportesSalario(tokenUsuario, datosFiltrados, false);
+                MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionSalarioEntitie salarioEntitie : listaDatos) {
                     String nombreEmpleado = salarioEntitie.getNombre().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(salarioEntitie);
                     }
                 }
@@ -260,10 +278,10 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarReportesSalario(tokenUsuario, datosFiltrados, false);
+                    MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarReportesSalario(tokenUsuario, datosFiltrados, true);
+                    MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -295,22 +313,37 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
     }
 
 
-    private void MostrarReportesSalario(String tokenUsuario, List<ExtensionSalarioEntitie> listaActualizada, Boolean autorizacion) {
+    /* Metodo que sirve para mostrar todos los salarios dentro de la aplicación -
+     * móvil respectivamente. */
+    private void MostrarSalarios(String tokenAcceso, String tokenRefrescado, List<ExtensionSalarioEntitie> listaActualizada,
+                                 Boolean autorizacion) {
 
-        salarioInterface = ConexionAPI.Conexion_API_Salario(this);
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(ReporteSalarioFragment.reporteSalarios_PermitirTokenRefrescado == false) {
+            salarioInterface = ConexionAPI.Conexion_API_Salario(this, false);
 
-        Call<List<ExtensionSalarioEntitie>> mostrarSalarios = salarioInterface.obtenerSalarios(tokenUsuario);
+        } else {
+            salarioInterface = ConexionAPI.Conexion_API_Salario(this, true);
+        }
+
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * salarios desde el API. */
+        Call<List<ExtensionSalarioEntitie>> mostrarSalarios = salarioInterface.obtenerSalarios(tokenAcceso, tokenRefrescado);
 
         mostrarSalarios.enqueue(new Callback<List<ExtensionSalarioEntitie>>() {
             @Override
             public void onResponse(Call<List<ExtensionSalarioEntitie>> call, Response<List<ExtensionSalarioEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     listaSalarioInfoBinding.tblTablaContenidoInfoSalariosLista.removeAllViews();
                     listaSalarioInfoBinding.tbrPrimeraFilaContenidoInfoSalariosLista.setVisibility(GONE);
                     listaSalarioInfoBinding.btnSeleccionDatoInfoSalariosLista.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionSalarioEntitie>() {
                         @Override
@@ -319,7 +352,10 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         listaSalarioInfoBinding.tblTablaContenidoInfoSalariosLista.removeAllViews();
 
@@ -356,7 +392,6 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionSalarioEntitie salarioEntitie = listaActualizada.get(i);
                             String Nombre  = salarioEntitie.getNombre().trim();
@@ -464,7 +499,6 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                             campoDescripcion.setTextColor(Color.BLACK);
                             campoDescripcion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -519,7 +553,6 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionSalarioEntitie salarioEntitie = datosOrdenados.get(i);
                             String Nombre  = salarioEntitie.getNombre().trim();
@@ -627,7 +660,6 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                             campoDescripcion.setTextColor(Color.BLACK);
                             campoDescripcion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -649,10 +681,13 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
 
                 } else {
                     try {
+                        /* Esto permite leer el error del Body, de modo -
+                         * que sirva en el debug. */
                         String error = response.errorBody().string();
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            ReporteSalarioFragment.reporteSalarios_PermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
@@ -680,7 +715,15 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
 
+                        /* Este sirve solo para el logcat:
+                         * System.out.println(error); */
                     } catch (Exception error) {
+                        /* El printStackTrace(), sirve para aspectos de depuración.
+                         * Esto debido a que ayuda a entender donde y porque ocurrio -
+                         * un error durante la ejecución del proyecto. En este caso -
+                         * las excepciones respectivamente.
+                         *
+                         * error.printStackTrace(); */
                         listaSalarioInfoBinding.svBuscarInfoSalarioLista.setVisibility(GONE);
                         listaSalarioInfoBinding.txtTituloInfoSalarioLista.setVisibility(GONE);
 
@@ -711,6 +754,8 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<List<ExtensionSalarioEntitie>> call, Throwable t) {
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(ReporteSalarioInfoActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 listaSalarioInfoBinding.svBuscarInfoSalarioLista.setVisibility(GONE);
                 listaSalarioInfoBinding.txtTituloInfoSalarioLista.setVisibility(GONE);
 
@@ -739,6 +784,8 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -756,13 +803,15 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de generar -
+     * un reporte salarial respectivamente. */
     private void VistaConfirmarRegistroGenerar() {
         try {
             Integer cantidadChecks = 0;
             ExtensionSalarioEntitie datoSeleccionado = null;
 
-            /* En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: -
-             * "Lista_Tabla", el cual contiene la lista con los nuevos datos que el usuario selecciono. */
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los salarios -
+             * para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             for (int i = 0; i < listaSalarioInfoBinding.tblTablaContenidoInfoSalariosLista.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) listaSalarioInfoBinding.tblTablaContenidoInfoSalariosLista.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -774,15 +823,9 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
                 }
             }
 
-
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteSalarioGenerar = new Intent(ReporteSalarioInfoActivity.this, ReporteSalarioGenerarActivity.class);
 
-                /* Luego de eso, simplemente se llevaria la nueva lista a: ReporteUsuarioGenerarActivity, para que el usuario, -
-                 * pueda ver los nuevos datos.
-                 *
-                 * Además, también se manda un true en su autorización para que así en: ReporteUsuarioGenerarActivity, pueda -
-                 * realizar el procedimiento que corresponde para mostrar la nueva lista. */
                 intentReporteSalarioGenerar.putParcelableArrayListExtra("Tabla_ReportesSalarios_Guardado", Lista_Tabla);
 
                 ReporteSalarioGenerarActivity.AutorizacionSalario = true;
@@ -833,13 +876,13 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de editar -
+     * un reporte salarial respectivamente. */
     private void VistaConfirmarRegistroEditar() {
         try {
             Integer cantidadChecks = 0;
             ExtensionSalarioEntitie datoSeleccionado = null;
 
-            /* En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: -
-             * "Lista_Tabla", el cual contiene la lista con los nuevos datos que el usuario selecciono. */
             for (int i = 0; i < listaSalarioInfoBinding.tblTablaContenidoInfoSalariosLista.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) listaSalarioInfoBinding.tblTablaContenidoInfoSalariosLista.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -855,11 +898,6 @@ public class ReporteSalarioInfoActivity extends AppCompatActivity {
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteSalarioEditar = new Intent(ReporteSalarioInfoActivity.this, ReporteSalarioEditarActivity.class);
 
-                /* Luego de eso, simplemente se llevaria la nueva lista a: ReporteUsuarioGenerarActivity, para que el usuario, -
-                 * pueda ver los nuevos datos.
-                 *
-                 * Además, también se manda un true en su autorización para que así en: ReporteUsuarioGenerarActivity, pueda -
-                 * realizar el procedimiento que corresponde para mostrar la nueva lista. */
                 intentReporteSalarioEditar.putParcelableArrayListExtra("ListaDatos_DocumentoPDF_Seleccionado", Lista_Tabla);
 
                 ReporteSalarioEditarActivity.AutorizacionSalarioEditar = true;

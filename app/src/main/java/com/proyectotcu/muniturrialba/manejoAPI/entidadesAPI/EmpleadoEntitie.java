@@ -7,16 +7,12 @@ public class EmpleadoEntitie {
     @SerializedName("activo")
     @Expose
     private Boolean activo;
+
     @SerializedName("departamento")
     @Expose
     private String departamento;
 
 
-    /* Este constructor parametrizado, nos ayudara -
-     * a realizar aquellos procesos donde se necesita -
-     * enviar, actualizar o eliminar información de los -
-     * usuarios. Además de indicarle al sistema, donde -
-     * debe guardar la información respectivamente. */
     public EmpleadoEntitie(boolean Activo, String Departamento) {
         this.activo = Activo;
         this.departamento = Departamento;
@@ -38,5 +34,4 @@ public class EmpleadoEntitie {
     public void setDepartamento(String departamento) {
         this.departamento = departamento;
     }
-
 }

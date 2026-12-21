@@ -4,7 +4,6 @@ import static android.view.View.GONE;
 import static android.view.View.TEXT_ALIGNMENT_VIEW_START;
 import static android.view.View.VISIBLE;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -13,6 +12,7 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 
 import androidx.fragment.app.Fragment;
@@ -56,7 +56,6 @@ public class ControlSalarioFragment extends Fragment {
     TextView txtNombre, txtApellidos, txtEdad, txtCedula, txtDepartamento, txtFechaEntrega,
              txtSalario, txtDescripcion, campoNombre, campoApellidos, campoEdad, campoCedula,
              campoDepartamento, campoFechaEntrega, campoSalario, campoDescripcion, txtMensaje;
-
     Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, TamañoLetraContenido,
             margenContenido, margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido,
             paddingEndContenido;
@@ -74,11 +73,16 @@ public class ControlSalarioFragment extends Fragment {
     List<ExtensionSalarioEntitie> datosOrdenados;
 
     public static Boolean mensajeSalarios = false;
+    public static Boolean controlSalario_PermitirTokenRefrescado = false;
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+
+    //Interfaz que contiene los métodos de la entidad salario.
     SalarioInterface salarioInterface;
 
 
+    /* A diferencia de las actividades, al ser esto un fragmento, no se -
+     * puede usar el ViewBinding para acceder a los recursos de una forma -
+     * más sencilla, por lo que se hizo de la manera manual respectivamente. */
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -113,16 +117,16 @@ public class ControlSalarioFragment extends Fragment {
         txtMensaje.setVisibility(GONE);
 
         try {
-            SharedPreferences archivoXML = getActivity().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el rol y los permisos de -
+             * autorización respectivamente. */
+            SharedPreferences archivoXML = getActivity().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
             Integer campoRol = Integer.parseInt(json.optString("rol"));
@@ -132,6 +136,10 @@ public class ControlSalarioFragment extends Fragment {
             Boolean campoPermisoEliminar = Boolean.parseBoolean(json.optString("permiso_Eliminar"));
 
 
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                buscadorSalarios.setTooltipText("Sirve para buscar el nombre de un empleado(a) que esta relacionado a un registro de salario respectivamente. ");
+            }
+
             buscadorSalarios.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
                 @Override
                 public boolean onQueryTextChange(String newText) {
@@ -140,7 +148,7 @@ public class ControlSalarioFragment extends Fragment {
 
                 @Override
                 public boolean onQueryTextSubmit(String query) {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, query);
+                    BuscarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
                     buscadorSalarios.clearFocus();
                     return true;
                 }
@@ -149,7 +157,7 @@ public class ControlSalarioFragment extends Fragment {
             buscadorSalarios.setOnCloseListener(new SearchView.OnCloseListener() {
                 @Override
                 public boolean onClose() {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
+                    BuscarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
                     buscadorSalarios.clearFocus();
                     buscadorSalarios.setIconifiedByDefault(true);
                     return false;
@@ -157,14 +165,15 @@ public class ControlSalarioFragment extends Fragment {
             });
 
 
-            //Moderador:
+            //Aqui se valida si el usuario(a) tiene el rol: "Moderador".
             if (campoRol == 1) {
-                Integer respuestaPermisos = ValidarPermisosAdmin(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoRol);
+                Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoRol);
 
                 if (respuestaPermisos == 5) {
                     botonCrear.setOnClickListener(v -> VistaCrearSalarios());
                     botonActualizar.setOnClickListener(v -> VistaActualizarSalarios());
-                    botonEliminar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                    botonEliminar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_eliminar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar este salario de forma permanentemente?")
                                 .setTitle("Eliminar Salario.");
@@ -172,7 +181,7 @@ public class ControlSalarioFragment extends Fragment {
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
-                                EliminarSalarios(tokenGuardado);
+                                EliminarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado);
                             }
                         });
 
@@ -187,21 +196,21 @@ public class ControlSalarioFragment extends Fragment {
                         ejecutarMensaje.show();
                     });
 
-                    MostrarSalarios(tokenGuardado, null, false);
+                    MostrarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
                 }
             }
 
 
-            //Administrador:
+            //Aqui se valida si el usuario(a) tiene el rol: "Administrador".
             if (campoRol == 2) {
-                Integer respuestaPermisos = ValidarPermisosAdmin(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoRol);
+                Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoRol);
 
                 if (respuestaPermisos == 5) {
                     botonCrear.setOnClickListener(v -> VistaCrearSalarios());
                     botonActualizar.setVisibility(GONE);
                     botonEliminar.setVisibility(GONE);
 
-                    MostrarSalarios(tokenGuardado, null, false);
+                    MostrarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
                 }
             }
 
@@ -237,13 +246,14 @@ public class ControlSalarioFragment extends Fragment {
     }
 
 
-
-    private Integer ValidarPermisosAdmin(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Integer Rol) {
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
+    private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Integer Rol) {
         ArrayList<String> listaMensaje = new ArrayList<String>();
         String mensajeProveniente = "";
 
         switch (Rol) {
-            //Moderador:
+            //Aqui se valida si el usuario(a) tiene el rol: "Moderador".
             case 1:
                 if(Leer == false && Crear == false && Actualizar == false && Eliminar == false) {
                     buscadorSalarios.setVisibility(View.GONE);
@@ -346,7 +356,7 @@ public class ControlSalarioFragment extends Fragment {
 
                 break;
 
-            //Administrador:
+            //Aqui se valida si el usuario(a) tiene el rol: "Administrador".
             case 2:
                 if(Leer == false && Crear == false) {
                     buscadorSalarios.setVisibility(View.GONE);
@@ -437,23 +447,26 @@ public class ControlSalarioFragment extends Fragment {
         }
 
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionSalarioEntitie> listaDatos, String textoIngresado) {
+
+    //Metodo que sirve para buscar los salarios dentro de la aplicación móvil respectivamente.
+    private void BuscarSalarios(String tokenAcceso, String tokenRefrescado, List<ExtensionSalarioEntitie> listaDatos,
+                                String textoIngresado) {
         try {
             List<ExtensionSalarioEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarSalarios(tokenUsuario, datosFiltrados, false);
+                MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionSalarioEntitie salarioEntitie : listaDatos) {
                     String nombreEmpleado = salarioEntitie.getNombre().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(salarioEntitie);
                     }
                 }
@@ -471,10 +484,10 @@ public class ControlSalarioFragment extends Fragment {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarSalarios(tokenUsuario, datosFiltrados, false);
+                    MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarSalarios(tokenUsuario, datosFiltrados, true);
+                    MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -507,24 +520,38 @@ public class ControlSalarioFragment extends Fragment {
         }
     }
 
-    private void MostrarSalarios(String tokenUsuario, List<ExtensionSalarioEntitie> listaActualizada, Boolean autorizacion) {
 
-        Activity nombreActividad = getActivity();
+    /* Metodo que sirve para mostrar todos los salarios dentro de la aplicación -
+     * móvil respectivamente. */
+    private void MostrarSalarios(String tokenAcceso, String tokenRefrescado, List<ExtensionSalarioEntitie> listaActualizada,
+                                 Boolean autorizacion) {
 
-        salarioInterface = ConexionAPI.Conexion_API_Salario(nombreActividad);
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(controlSalario_PermitirTokenRefrescado == false) {
+            salarioInterface = ConexionAPI.Conexion_API_Salario(getActivity(), false);
 
-        Call<List<ExtensionSalarioEntitie>> mostrarSalarios = salarioInterface.obtenerSalarios(tokenUsuario);
+        } else {
+            salarioInterface = ConexionAPI.Conexion_API_Salario(getActivity(), true);
+        }
+
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * los salarios desde el API. */
+        Call<List<ExtensionSalarioEntitie>> mostrarSalarios = salarioInterface.obtenerSalarios(tokenAcceso, tokenRefrescado);
 
         mostrarSalarios.enqueue(new Callback<List<ExtensionSalarioEntitie>>() {
             @Override
             public void onResponse(Call<List<ExtensionSalarioEntitie>> call, Response<List<ExtensionSalarioEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     tblTablaSalarios.removeAllViews();
                     tbrPrimeraFila.setVisibility(GONE);
                     botonSeleccion.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionSalarioEntitie>() {
                         @Override
@@ -533,7 +560,10 @@ public class ControlSalarioFragment extends Fragment {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         tblTablaSalarios.removeAllViews();
 
@@ -571,7 +601,6 @@ public class ControlSalarioFragment extends Fragment {
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
 
-
                             ExtensionSalarioEntitie salarios = listaActualizada.get(i);
                             String Nombre  = salarios.getNombre().trim();
                             String Apellidos = salarios.getApellido_1().trim() + " " + salarios.getApellido_2().trim();
@@ -580,7 +609,7 @@ public class ControlSalarioFragment extends Fragment {
                             String Departamento = salarios.getDepartamento().trim();
                             String FechaEntrega = salarios.getFechaEntrega().trim().replace("T", " ");
 
-                            //Se coloco un BigDecimal para eliminar la notación cientifica:
+                            //NOTA: Se coloco un BigDecimal para eliminar la notación cientifica:
                             String Salario = new BigDecimal(salarios.getSalario().toString().trim()).toPlainString();
                             String Descripcion = salarios.getDescripcion().trim();
 
@@ -679,7 +708,6 @@ public class ControlSalarioFragment extends Fragment {
                             campoDescripcion.setBackground(getActivity().getDrawable(R.drawable.border_table_row));
                             campoDescripcion.setTextColor(Color.BLACK);
                             campoDescripcion.setTextSize(TamañoLetraContenido);
-
 
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
@@ -736,7 +764,6 @@ public class ControlSalarioFragment extends Fragment {
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
 
-
                             ExtensionSalarioEntitie salarios = datosOrdenados.get(i);
                             String Nombre  = salarios.getNombre().trim();
                             String Apellidos = salarios.getApellido_1().trim() + " " + salarios.getApellido_2().trim();
@@ -745,7 +772,7 @@ public class ControlSalarioFragment extends Fragment {
                             String Departamento = salarios.getDepartamento().trim();
                             String FechaEntrega = salarios.getFechaEntrega().trim().replace("T", " ");
 
-                            //Se coloco un BigDecimal para eliminar la notación cientifica:
+                            //NOTA: Se coloco un BigDecimal para eliminar la notación cientifica:
                             String Salario = new BigDecimal(salarios.getSalario().toString().trim()).toPlainString();
                             String Descripcion = salarios.getDescripcion().trim();
 
@@ -845,7 +872,6 @@ public class ControlSalarioFragment extends Fragment {
                             campoDescripcion.setTextColor(Color.BLACK);
                             campoDescripcion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -867,10 +893,13 @@ public class ControlSalarioFragment extends Fragment {
 
                 } else {
                     try {
+                        /* Esto permite leer el error del Body, de modo -
+                         * que sirva en el debug. */
                         String error = response.errorBody().string();
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            controlSalario_PermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
@@ -900,7 +929,15 @@ public class ControlSalarioFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
 
+                        /* Este sirve solo para el logcat:
+                         * System.out.println(error); */
                     } catch (Exception error) {
+                        /* El printStackTrace(), sirve para aspectos de depuración.
+                         * Esto debido a que ayuda a entender donde y porque ocurrio -
+                         * un error durante la ejecución del proyecto. En este caso -
+                         * las excepciones respectivamente.
+                         *
+                         * error.printStackTrace(); */
                         buscadorSalarios.setVisibility(View.GONE);
                         botonCrear.setVisibility(View.GONE);
                         botonActualizar.setVisibility(View.GONE);
@@ -933,6 +970,8 @@ public class ControlSalarioFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<ExtensionSalarioEntitie>> call, Throwable t) {
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 buscadorSalarios.setVisibility(View.GONE);
                 botonCrear.setVisibility(View.GONE);
                 botonActualizar.setVisibility(View.GONE);
@@ -962,6 +1001,9 @@ public class ControlSalarioFragment extends Fragment {
         });
     }
 
+
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -978,6 +1020,9 @@ public class ControlSalarioFragment extends Fragment {
         return resultado;
     }
 
+
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de crear -
+     * un registro de salario respectivamente. */
     private void VistaCrearSalarios() {
         Intent intentCrearSalario = new Intent(getActivity(), ControlSalarioCrearActivity.class);
 
@@ -986,11 +1031,16 @@ public class ControlSalarioFragment extends Fragment {
         getActivity().finish();
     }
 
+
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de actualizar -
+     * un registro de salario respectivamente. */
     private void VistaActualizarSalarios() {
         try {
             Integer cantidadChecks = 0;
             ExtensionSalarioEntitie datoSeleccionado = null;
 
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los salarios, -
+             * para buscar aquel dato que fue seleccionado por el usuario(a). */
             for(int i = 0; i < tblTablaSalarios.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) tblTablaSalarios.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -1002,7 +1052,7 @@ public class ControlSalarioFragment extends Fragment {
                 }
             }
 
-
+            //Aqui valida si realmente el usuario(a) selecciono un solo registro de salario.
             if(cantidadChecks == 1 && datoSeleccionado != null) {
                 String Nombre = datoSeleccionado.getNombre().trim();
                 String Apellidos = datoSeleccionado.getApellido_1().trim() + " " + datoSeleccionado.getApellido_2().trim();
@@ -1016,7 +1066,6 @@ public class ControlSalarioFragment extends Fragment {
 
 
                 Intent intentActualizarSalario = new Intent(getActivity(), ControlSalarioActualizarActivity.class);
-
                 intentActualizarSalario.putExtra("Nombre", Nombre);
                 intentActualizarSalario.putExtra("Apellidos", Apellidos);
 
@@ -1073,7 +1122,9 @@ public class ControlSalarioFragment extends Fragment {
         }
     }
 
-    private void EliminarSalarios(String tokenUsuario) {
+
+    //Metodo que sirve para eliminar un registro de salario respectivamente.
+    private void EliminarSalarios(String tokenAcceso, String tokenRefrescado) {
         try {
             Integer cantidadChecks = 0;
             ExtensionSalarioEntitie datoSeleccionado = null;
@@ -1093,10 +1144,14 @@ public class ControlSalarioFragment extends Fragment {
             if(cantidadChecks == 1 && datoSeleccionado != null) {
                 String cedulaGuardado = datoSeleccionado.getCedula().trim();
 
-                Activity nombreActividad = getActivity();
-                salarioInterface = ConexionAPI.Conexion_API_Salario(nombreActividad);
+                if(controlSalario_PermitirTokenRefrescado == false) {
+                    salarioInterface = ConexionAPI.Conexion_API_Salario(getActivity(), false);
 
-                Call<Boolean> eliminarSalario = salarioInterface.eliminarSalarios(cedulaGuardado, tokenUsuario);
+                } else {
+                    salarioInterface = ConexionAPI.Conexion_API_Salario(getActivity(), true);
+                }
+
+                Call<Boolean> eliminarSalario = salarioInterface.eliminarSalarios(cedulaGuardado, tokenAcceso, tokenRefrescado);
 
                 eliminarSalario.enqueue(new Callback<Boolean>() {
                     @Override
@@ -1105,13 +1160,16 @@ public class ControlSalarioFragment extends Fragment {
                             Toast.makeText(getActivity(),
                                     "¡El registro del salario seleccionado ha sido eliminado exitosamente!", Toast.LENGTH_SHORT).show();
 
-                            MostrarSalarios(tokenUsuario,  null, false);
+                            MostrarSalarios(tokenAcceso, tokenRefrescado,  null, false);
                         } else {
                             try {
+                                /* Esto permite leer el error del Body, de modo -
+                                 * que sirva en el debug. */
                                 String error = response.errorBody().string();
                                 int errorRaw = response.raw().code();
 
                                 if(errorRaw == 401) {
+                                    controlSalario_PermitirTokenRefrescado = true;
                                     error = " Se finalizo la sesión de su cuenta.";
                                 }
 
@@ -1127,7 +1185,15 @@ public class ControlSalarioFragment extends Fragment {
                                 AlertDialog ejecutarMensaje = construirAlerta.create();
                                 ejecutarMensaje.show();
 
+                                /* Este sirve solo para el logcat:
+                                 * System.out.println(error); */
                             } catch (Exception error) {
+                                /* El printStackTrace(), sirve para aspectos de depuración.
+                                 * Esto debido a que ayuda a entender donde y porque ocurrio -
+                                 * un error durante la ejecución del proyecto. En este caso -
+                                 * las excepciones respectivamente.
+                                 *
+                                 * error.printStackTrace(); */
                                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                                 construirAlerta.setIcon(R.drawable.icono_error);
                                 construirAlerta.setMessage("Pero no es posible eliminar el salario del empleado(a) en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -1146,6 +1212,8 @@ public class ControlSalarioFragment extends Fragment {
 
                     @Override
                     public void onFailure(Call<Boolean> call, Throwable t) {
+                        /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                         * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero no es posible eliminar el salario del empleado(a) en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")

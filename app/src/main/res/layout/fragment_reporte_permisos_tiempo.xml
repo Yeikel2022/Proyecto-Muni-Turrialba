@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     tools:context=".moduloReporteria.ReportePermisoTiempoFragment">
 
-
     <View
         android:id="@+id/id_SeccionReportes_TiempoInformativa"
         android:layout_width="356dp"
@@ -18,7 +17,6 @@
         android:layout_marginTop="23dp"
         android:layout_marginEnd="32dp"
         android:background="@drawable/border_radius" />
-
 
     <ImageView
         android:id="@+id/img_ReportesTiempo"
@@ -44,7 +42,7 @@
         android:gravity="center"
         android:paddingTop="3dp"
         android:paddingEnd="25dp"
-        android:text="¡Bienvenido(a) al apartado de reporteria de tiempo de MuniTurrialba!"
+        android:text="¡Bienvenido(a) a los reportes de tiempo!"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -190,7 +188,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_DescargarReportesTiempo"
-                    android:layout_width="180dp"
+                    android:layout_width="190dp"
                     android:layout_height="63dp"
                     android:layout_marginStart="5dp"
                     android:layout_marginTop="25dp"
@@ -212,13 +210,15 @@
                     app:iconPadding="8dp"
                     app:iconSize="40dp"
                     app:iconTint="@color/black" />
+
             </LinearLayout>
+
         </HorizontalScrollView>
 
         <HorizontalScrollView
             android:id="@+id/hsv_ScrollHorizontalReportesTiempo"
             android:layout_width="match_parent"
-            android:layout_height="250dp"
+            android:layout_height="150dp"
             android:layout_marginStart="0dp"
             android:layout_marginTop="5dp"
             android:layout_marginEnd="0dp"
@@ -596,9 +596,11 @@
                         </TableLayout>
 
                     </LinearLayout>
+
                 </ScrollView>
 
             </LinearLayout>
+
         </HorizontalScrollView>
 
         <HorizontalScrollView
@@ -720,7 +722,7 @@
                                 <TextView
                                     android:id="@+id/txt_NumeroReportesTiempo_Guardado"
                                     android:layout_width="80dp"
-                                    android:layout_height="75dp"
+                                    android:layout_height="150dp"
                                     android:layout_marginStart="-1dp"
                                     android:background="@drawable/border_table_row"
                                     android:fontFamily="sans-serif"
@@ -738,7 +740,7 @@
                                 <TextView
                                     android:id="@+id/txt_ReportesTiempo"
                                     android:layout_width="950dp"
-                                    android:layout_height="75dp"
+                                    android:layout_height="150dp"
                                     android:layout_marginStart="-1dp"
                                     android:background="@drawable/border_table_row"
                                     android:fontFamily="sans-serif"
@@ -755,10 +757,15 @@
                                     android:typeface="normal" />
 
                             </TableRow>
+
                         </TableLayout>
+
                     </LinearLayout>
+
                 </ScrollView>
+
             </LinearLayout>
+
         </HorizontalScrollView>
 
         <ImageView
@@ -775,8 +782,8 @@
 
         <TextView
             android:id="@+id/txt_MensajeReportesTiempo"
-            android:layout_width="392dp"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_alignTop="@+id/id_seccionesReportesTiempo"
             android:layout_alignParentStart="true"
             android:layout_alignParentEnd="true"
@@ -786,11 +793,11 @@
             android:fontFamily="sans-serif"
             android:textAlignment="center"
             android:textColor="@color/black"
-            android:textSize="30sp"
+            android:textSize="25sp"
             android:textStyle="bold"
+            android:typeface="normal"
             android:visibility="gone" />
 
     </LinearLayout>
-
 
 </RelativeLayout>

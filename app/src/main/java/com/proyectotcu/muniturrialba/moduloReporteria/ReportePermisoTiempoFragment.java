@@ -5,7 +5,6 @@ import static android.view.View.TEXT_ALIGNMENT_CENTER;
 import static android.view.View.TEXT_ALIGNMENT_VIEW_START;
 import static android.view.View.VISIBLE;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -75,7 +74,6 @@ public class ReportePermisoTiempoFragment extends Fragment {
     HorizontalScrollView scrollHorizontal, scrollHorizontalBotones, scrollHorizontalReportesPDF;
     TableRow.LayoutParams parametrosCheckBox, parametrosNumeroReporte, parametrosContenido;
     CheckBox botonSeleccion, campoCheckBox, campoCheckBoxReporte;
-
     TableLayout tblTablaReportesTiempo, tblTablaReportesPDF;
 
     ImageView logitoReportesTiempo;
@@ -91,12 +89,17 @@ public class ReportePermisoTiempoFragment extends Fragment {
     public static ArrayList<ExtensionReportePermisoTiempoEntitie> respaldoReporteTiempo = new ArrayList<>();
     public static Boolean mensajeReportesTiempo = false;
     public static Boolean autorizacionMantenerReporteTiempo = false;
+    public static Boolean reporteTiempo_PermitirTokenRefrescado = false;
     public static Integer contadorNumeroReporteTiempo = 0;
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+
+    //Interfaz que contiene los métodos de la entidad permiso de tiempo.
     PermisoTiempoInterface permisoTiempoInterface;
 
 
+    /* A diferencia de las actividades, al ser esto un fragmento, no se -
+     * puede usar el ViewBinding para acceder a los recursos de una forma -
+     * más sencilla, por lo que se hizo de la manera manual respectivamente. */
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -134,16 +137,16 @@ public class ReportePermisoTiempoFragment extends Fragment {
         txtMensaje.setVisibility(GONE);
 
         try {
-            SharedPreferences archivoXML = getActivity().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el rol y los permisos de -
+             * autorización respectivamente. */
+            SharedPreferences archivoXML = getActivity().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
             Integer campoRol = Integer.parseInt(json.optString("rol"));
@@ -154,39 +157,45 @@ public class ReportePermisoTiempoFragment extends Fragment {
             Boolean campoPermisoDescargar = Boolean.parseBoolean(json.optString("permiso_Descargar"));
 
 
-            //Moderador o administrador:
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                buscadorReportesTiempo.setTooltipText("Sirve para buscar el nombre de un empleado(a) que esta relacionado a un reporte de tiempo respectivamente. ");
+            }
+
+            buscadorReportesTiempo.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+                @Override
+                public boolean onQueryTextChange(String newText) {
+                    return false;
+                }
+
+                @Override
+                public boolean onQueryTextSubmit(String query) {
+                    BuscarPermisosTiempo(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
+                    buscadorReportesTiempo.clearFocus();
+                    return true;
+                }
+            });
+
+            buscadorReportesTiempo.setOnCloseListener(new SearchView.OnCloseListener() {
+                @Override
+                public boolean onClose() {
+                    BuscarPermisosTiempo(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
+                    buscadorReportesTiempo.clearFocus();
+                    buscadorReportesTiempo.setIconifiedByDefault(true);
+                    return false;
+                }
+            });
+
+
+            /* Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Moderador" o -
+             * "Administrador". */
             if (campoRol == 1 || campoRol == 2) {
-                buscadorReportesTiempo.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                    @Override
-                    public boolean onQueryTextChange(String newText) {
-                        return false;
-                    }
-
-                    @Override
-                    public boolean onQueryTextSubmit(String query) {
-                        BuscarPrioridad(tokenGuardado, datosOrdenados, query);
-                        buscadorReportesTiempo.clearFocus();
-                        return true;
-                    }
-                });
-
-                buscadorReportesTiempo.setOnCloseListener(new SearchView.OnCloseListener() {
-                    @Override
-                    public boolean onClose() {
-                        BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
-                        buscadorReportesTiempo.clearFocus();
-                        buscadorReportesTiempo.setIconifiedByDefault(true);
-                        return false;
-                    }
-                });
-
-                Integer respuestaPermisos = ValidarPermisosAdmin(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar,
-                        campoPermisoEliminar, campoPermisoDescargar);
+                Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoPermisoDescargar);
 
                 if (respuestaPermisos == 5) {
                     botonCrear.setOnClickListener(v -> VistaGenerarReportesTiempo());
                     botonActualizar.setOnClickListener(v -> VistaEditarReportesTiempo());
-                    botonEliminar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                    botonEliminar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_eliminar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar este reporte de forma permanente?")
                                 .setTitle("Eliminar Reporte de Tiempo.");
@@ -208,7 +217,9 @@ public class ReportePermisoTiempoFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
                     });
-                    botonDescargar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+
+                    botonDescargar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_descargar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de descargar este reporte de tiempo?")
                                 .setTitle("Descargar Reporte de Tiempo.");
@@ -232,11 +243,21 @@ public class ReportePermisoTiempoFragment extends Fragment {
                     });
 
 
+                    /* Aqui lo que se hace es validar si en el argumento es distinto a nulo, y si lo es entonces obtendria el -
+                     * documento PDF, la lista de datos que se utilizo y su identificador respectivamente.
+                     *
+                     * NOTA: Básicamente el: "getArguments()" es similar a cuando se esta utilizando un intent que lleva datos -
+                     * gracias al: getStringExtra(), solo que este se usa en los fragmentos. */
                     if(getArguments() != null) {
                         documentoPDF = Uri.parse(getArguments().getString("DocumentoPDF_Tiempo"));
                         ListaDatos_DocumentoPDF = getArguments().getParcelableArrayList("ListaDatos_DocumentoPDF_TiempoGenerado");
                         idDocumento = getArguments().getString("idDocumentoTiempo");
 
+                        /* Aqui lo que se esta haciendo es validar si el: "idDocumento" es igual a nulo, si lo es entonces quiere -
+                         * decir que se esta creando un nuevo documento PDF, por lo que se colocaria ese documneto que genero y el -
+                         * contador respectivamente. Pero, si resulta que no es nulo, entonces quiere decir que ese documento ya -
+                         * habia sido creado previamente, lo que indicaria que se estaria actualizando ese documento. Por lo que -
+                         * en ese caso se toma ese id existente y el documento PDF que se genero respectivamente. */
                         if(idDocumento == null) {
                             documentosPDFTiempo.add(new ReportePermisoTiempoEntitie(contadorNumeroReporteTiempo.toString(), documentoPDF.toString()));
 
@@ -244,14 +265,21 @@ public class ReportePermisoTiempoFragment extends Fragment {
                             documentosPDFTiempo.add(new ReportePermisoTiempoEntitie(idDocumento, documentoPDF.toString()));
                         }
 
+                        /* Aqui lo que se esta haciendo es crear una lista en donde se respaldaria todos los documentos que fueron -
+                         * generados (o modificados) junto con la lista de datos utilizada, de forma que se puedan utilizar en caso -
+                         * que el usuario(a) desea actualizar algún documento PDF respectivamente. Además, también se autoriza la -
+                         * opción para mostrar dichos reportes al usuario(a) dentro de la pantalla. */
                         respaldoReporteTiempo.add(new ExtensionReportePermisoTiempoEntitie(documentoPDF, ListaDatos_DocumentoPDF));
                         autorizacionMantenerReporteTiempo = true;
                     }
 
-                    MostrarReportesTiempo(tokenGuardado,null, false);
+
+                    /* Aqui lo que se esta haciendo es mostrar la información sobre los reportes de tiempo y los documentos que fueron -
+                     * generados o modificados respectivamente. */
+                    MostrarPermisosTiempo(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
 
                     if(autorizacionMantenerReporteTiempo != false) {
-                        MostrarDocumento_ReportesTiempo();
+                        MostrarReportesTiempo();
                     }
                 }
             }
@@ -290,7 +318,9 @@ public class ReportePermisoTiempoFragment extends Fragment {
     }
 
 
-    private Integer ValidarPermisosAdmin(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Boolean Descargar) {
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
+    private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Boolean Descargar) {
         ArrayList<String> listaMensaje = new ArrayList<String>();
         String mensajeProveniente = "";
 
@@ -404,24 +434,27 @@ public class ReportePermisoTiempoFragment extends Fragment {
         }
 
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionPermisoTiempoEntitie> listaDatos, String textoIngresado) {
+    /* Metodo que sirve para buscar los permisos de tiempo dentro de la aplicación -
+     * móvil respectivamente. */
+    private void BuscarPermisosTiempo(String tokenAcceso, String tokenRefrescado, List<ExtensionPermisoTiempoEntitie> listaDatos,
+                                      String textoIngresado) {
         try {
             List<ExtensionPermisoTiempoEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarReportesTiempo(tokenUsuario, datosFiltrados, false);
+                MostrarPermisosTiempo(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionPermisoTiempoEntitie permisoTiempoEntitie : listaDatos) {
                     String nombreEmpleado = permisoTiempoEntitie.getNombre().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(permisoTiempoEntitie);
                     }
                 }
@@ -439,10 +472,10 @@ public class ReportePermisoTiempoFragment extends Fragment {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarReportesTiempo(tokenUsuario, datosFiltrados, false);
+                    MostrarPermisosTiempo(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarReportesTiempo(tokenUsuario, datosFiltrados, true);
+                    MostrarPermisosTiempo(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -478,24 +511,37 @@ public class ReportePermisoTiempoFragment extends Fragment {
     }
 
 
-    private void MostrarReportesTiempo(String tokenUsuario, List<ExtensionPermisoTiempoEntitie> listaActualizada, Boolean autorizacion) {
+    /* Metodo que sirve para mostrar todos los permisos de tiempo para generar los reportes -
+     * dentro de la aplicación móvil respectivamente. */
+    private void MostrarPermisosTiempo(String tokenAcceso, String tokenRefrescado, List<ExtensionPermisoTiempoEntitie> listaActualizada,
+                                       Boolean autorizacion) {
 
-        Activity nombreActividad = getActivity();
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(reporteTiempo_PermitirTokenRefrescado == false) {
+            permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(getActivity(), false);
 
-        permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(nombreActividad);
+        } else {
+            permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(getActivity(), true);
+        }
 
-        Call<List<ExtensionPermisoTiempoEntitie>> mostrarPermisosTiempo = permisoTiempoInterface.obtenerPermisosTiempo(tokenUsuario);
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * permisos de tiempo desde el API. */
+        Call<List<ExtensionPermisoTiempoEntitie>> mostrarPermisosTiempo = permisoTiempoInterface.obtenerPermisosTiempo(tokenAcceso, tokenRefrescado);
 
         mostrarPermisosTiempo.enqueue(new Callback<List<ExtensionPermisoTiempoEntitie>>() {
             @Override
             public void onResponse(Call<List<ExtensionPermisoTiempoEntitie>> call, Response<List<ExtensionPermisoTiempoEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     tblTablaReportesTiempo.removeAllViews();
                     tbrPrimeraFila.setVisibility(GONE);
                     botonSeleccion.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionPermisoTiempoEntitie>() {
                         @Override
@@ -504,7 +550,10 @@ public class ReportePermisoTiempoFragment extends Fragment {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         tblTablaReportesTiempo.removeAllViews();
 
@@ -541,7 +590,6 @@ public class ReportePermisoTiempoFragment extends Fragment {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionPermisoTiempoEntitie permisoTiempoEntitie = listaActualizada.get(i);
                             String Nombre = permisoTiempoEntitie.getNombre().trim();
@@ -649,7 +697,6 @@ public class ReportePermisoTiempoFragment extends Fragment {
                             campoFechaFinalizacion.setTextColor(Color.BLACK);
                             campoFechaFinalizacion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -704,7 +751,6 @@ public class ReportePermisoTiempoFragment extends Fragment {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionPermisoTiempoEntitie permisoTiempoEntitie = datosOrdenados.get(i);
                             String Nombre = permisoTiempoEntitie.getNombre().trim();
@@ -812,7 +858,6 @@ public class ReportePermisoTiempoFragment extends Fragment {
                             campoFechaFinalizacion.setTextColor(Color.BLACK);
                             campoFechaFinalizacion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -834,10 +879,13 @@ public class ReportePermisoTiempoFragment extends Fragment {
 
                 } else {
                     try {
+                        /* Esto permite leer el error del Body, de modo -
+                         * que sirva en el debug. */
                         String error = response.errorBody().string();
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            reporteTiempo_PermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
@@ -869,7 +917,15 @@ public class ReportePermisoTiempoFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
 
+                        /* Este sirve solo para el logcat:
+                         * System.out.println(error); */
                     } catch (Exception error) {
+                        /* El printStackTrace(), sirve para aspectos de depuración.
+                         * Esto debido a que ayuda a entender donde y porque ocurrio -
+                         * un error durante la ejecución del proyecto. En este caso -
+                         * las excepciones respectivamente.
+                         *
+                         * error.printStackTrace(); */
                         buscadorReportesTiempo.setVisibility(GONE);
                         botonCrear.setVisibility(View.GONE);
                         botonActualizar.setVisibility(View.GONE);
@@ -904,6 +960,8 @@ public class ReportePermisoTiempoFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<ExtensionPermisoTiempoEntitie>> call, Throwable t) {
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 buscadorReportesTiempo.setVisibility(GONE);
                 botonCrear.setVisibility(View.GONE);
                 botonActualizar.setVisibility(View.GONE);
@@ -936,10 +994,15 @@ public class ReportePermisoTiempoFragment extends Fragment {
     }
 
 
-    private void MostrarDocumento_ReportesTiempo() {
+    /* Metodo que sirve para mostrar todos los reportes de tiempo -
+     * dentro de la aplicación móvil respectivamente. */
+    private void MostrarReportesTiempo() {
         try {
+            //Se resetean las variables:
             tblTablaReportesPDF.removeAllViews();
 
+            /* Aqui se valida si la lista tiene los reportes de tiempo, si no entonces -
+             * simplemente mostrara el diseño que se coloco por defecto. */
             if(documentosPDFTiempo.isEmpty()) {
                 tblTablaReportesPDF.addView(tbrPrimeraFilaReportesPDF);
             }
@@ -952,9 +1015,9 @@ public class ReportePermisoTiempoFragment extends Fragment {
                 campoReporteTiempo = new TextView(getActivity());
 
                 LargoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 80);
-                AnchoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 75);
+                AnchoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 150);
                 LargoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 950);
-                AnchoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 75);
+                AnchoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 150);
                 LargoCheckBox = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 30);
                 AnchoCheckBox = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 30);
                 TamañoLetraContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_SP, 10);
@@ -976,7 +1039,6 @@ public class ReportePermisoTiempoFragment extends Fragment {
                 parametrosContenido.setMarginStart(margenContenido);
                 parametrosCheckBox.setMarginStart(margenCheckBox);
                 parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                 ReportePermisoTiempoEntitie ReporteTiempo = documentosPDFTiempo.get(i);
                 String numeroReporte = ReporteTiempo.getNumeroDocumento().trim();
@@ -1011,7 +1073,6 @@ public class ReportePermisoTiempoFragment extends Fragment {
                 campoReporteTiempo.setBackground(getActivity().getDrawable(R.drawable.border_table_row));
                 campoReporteTiempo.setTextColor(Color.BLACK);
                 campoReporteTiempo.setTextSize(TamañoLetraContenido);
-
 
                 filaGuardada.addView(campoCheckBoxReporte);
                 filaGuardada.addView(campoNumeroReporte);
@@ -1051,6 +1112,8 @@ public class ReportePermisoTiempoFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -1068,9 +1131,12 @@ public class ReportePermisoTiempoFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de generar -
+     * un reporte de tiempo respectivamente. */
     private void VistaGenerarReportesTiempo() {
         try {
-            //En esta primera parte buscara y guardara aquellos datos que el usuario haya seleccionado con el check.
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los permisos de -
+             * tiempo, para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             Integer cantidadChecks = 0;
             ExtensionPermisoTiempoEntitie datoSeleccionado = null;
 
@@ -1085,8 +1151,10 @@ public class ReportePermisoTiempoFragment extends Fragment {
                 }
             }
 
-            /* Una vez hecho eso si pasa la validación, entonces enviaria ese dato (o datos) que el usuario selecciono -
-             * en forma de una lista. */
+
+            /* Aqui valida si realmente el usuario(a) selecciono un permiso de tiempo.
+             * NOTA: Aqui no se valida si es igual a uno porque la idea es permitirle al usuario(a) la opción -
+             * de elegir más de un permiso de tiempo para el reporte que quiere generar. */
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteTiempo = new Intent(getActivity(), ReportePermisoTiempoGenerarActivity.class);
 
@@ -1142,6 +1210,8 @@ public class ReportePermisoTiempoFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de editar -
+     * un reporte de tiempo respectivamente. */
     private void VistaEditarReportesTiempo() {
         try {
             Integer cantidadChecks = 0;
@@ -1164,6 +1234,10 @@ public class ReportePermisoTiempoFragment extends Fragment {
                 Uri reporteSeleccionado = Uri.parse(datoSeleccionado.getDocumentoPDF());
                 String idReporteSeleccionado = datoSeleccionado.getNumeroDocumento();
 
+                /* Aqui lo que se esta haciendo es recorrer toda la lista de los datos utilizados para -
+                 * generar (o modificar) los reportes de tiempo, de forma que ahora se valide cual de -
+                 * todos ellos es el que coincide con el reporte de tiempo seleccionado y así pasar -
+                 * los datos que se utilizaron. */
                 for(ExtensionReportePermisoTiempoEntitie listaReporte : respaldoReporteTiempo) {
                     Uri documentoPDF_Recorrido = listaReporte.getDocumentoPDF();
 
@@ -1175,8 +1249,10 @@ public class ReportePermisoTiempoFragment extends Fragment {
                 }
 
 
+                /* NOTA: Aqui se le pasa el id del reporte de tiempo que se selecciono para que el sistema -
+                 * pueda saber cual fue el reporte que se llego a editar, de manera que se pueda evitar -
+                 * algún error respectivamente. */
                 Intent intentReporteEditarTiempo = new Intent(getActivity(), ReportePermisoTiempoEditarActivity.class);
-
                 intentReporteEditarTiempo.putParcelableArrayListExtra("ListaDatos_DocumentoPDF_Seleccionado", listaDatos);
                 intentReporteEditarTiempo.putExtra("Documento_PDF_Seleccionado", reporteSeleccionado.toString());
                 intentReporteEditarTiempo.putExtra("idDocumento_PDF_Seleccionado", idReporteSeleccionado);
@@ -1231,6 +1307,7 @@ public class ReportePermisoTiempoFragment extends Fragment {
     }
 
 
+    //Metodo que sirve para eliminar un reporte de tiempo respectivamente.
     private void EliminarReportesTiempo() {
         try {
             Integer cantidadChecks = 0;
@@ -1252,6 +1329,11 @@ public class ReportePermisoTiempoFragment extends Fragment {
                 Uri datoEliminar = Uri.parse(datoSeleccionado.getDocumentoPDF());
                 ExtensionReportePermisoTiempoEntitie respaldoDatoEliminar = null;
 
+                /* Aqui lo que se esta haciendo es recorrer toda la lista de los datos utilizados para -
+                 * generar (o modificar) los reportes de tiempo, de forma que ahora se valide cual de -
+                 * todos ellos es el que coincide con el reporte de tiempo seleccionado y así obtener ese -
+                 * dato que contiene el documento PDF y la lista de datos, para así poder eliminarlos de -
+                 * manera definitiva respectivamente. */
                 for(ExtensionReportePermisoTiempoEntitie listaReporte : respaldoReporteTiempo) {
                     Uri documentoPDF_Recorrido = listaReporte.getDocumentoPDF();
 
@@ -1263,7 +1345,7 @@ public class ReportePermisoTiempoFragment extends Fragment {
 
                 documentosPDFTiempo.remove(datoSeleccionado);
                 respaldoReporteTiempo.remove(respaldoDatoEliminar);
-                MostrarDocumento_ReportesTiempo();
+                MostrarReportesTiempo();
 
             } else {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
@@ -1311,12 +1393,12 @@ public class ReportePermisoTiempoFragment extends Fragment {
     }
 
 
+    //Metodo que sirve para descargar un reporte de tiempo respectivamente.
     private void DescargarDocumentoPDF() {
         try {
             Integer cantidadChecks = 0;
             ReportePermisoTiempoEntitie datoSeleccionado = null;
 
-            //En esta primera parte buscara y guardara el documento PDF que el usuario desea descargar.
             for (int i = 0; i < tblTablaReportesPDF.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) tblTablaReportesPDF.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -1346,10 +1428,9 @@ public class ReportePermisoTiempoFragment extends Fragment {
                  * almacenamiento externo. Además, se coloco un null en: getExternalFilesDir(), para que pueda -
                  * traer la raiz de los archivos que contiene la aplicación móvil respectivamente.
                  *
-                 * Ahora, con el "Reporte-Permisos-Tiempo-MuniTurrialba.pdf", es unicamente el nombre que va a llevar -
+                 * Ahora, con el "Reporte-PermisosTiempo-MuniTurrialba.pdf", es unicamente el nombre que va a llevar -
                  * ese archivo como tal. */
-                File archivoPDF = new File(getActivity().getExternalFilesDir(null),
-                        "Reporte-PermisosTiempo-MuniTurrialba.pdf");
+                File archivoPDF = new File(getActivity().getExternalFilesDir(null), "Reporte-PermisosTiempo-MuniTurrialba.pdf");
 
                 /* Aqui lo que se esta haciendo es usar un FileOutputStream para poder leer el archivo que se -
                  * acaba de crear, de forma que, se pueda colocar toda la información sobre el documento PDF -
@@ -1357,7 +1438,7 @@ public class ReportePermisoTiempoFragment extends Fragment {
                  * directamente al archivo que se creo, de forma que asi se pueda evitar que los datos del documento -
                  * PDF se pierdan respectivamente.
                  *
-                 * Ahora, también se coloco un close() para pdoer cerrar el lector y que no quedara abierto. */
+                 * Ahora, también se coloco un close() para poder cerrar el lector y que no quedara abierto. */
                 FileOutputStream lectorArchivo = new FileOutputStream(archivoPDF);
                 lectorArchivo.write(documentoPDF);
                 lectorArchivo.flush();
@@ -1370,10 +1451,10 @@ public class ReportePermisoTiempoFragment extends Fragment {
                  * Ahora, cabe aclarar que lo que se puso en el código: "getPackageName() + ".provider"" es para -
                  * poder construir la autoridad que fue definida en el manifest de una forma más dinamica, evitando -
                  * así que surja alguna inconsistencia a la hora de econtrarlo. Ya que dicha autoridad es la que tiene -
-                 * el permiso de los file providers (además del XML con las rutas de archivos), sin eso, prácticamente -
-                 * no se podria compartir el URI hacia otros archivos, pese que ya este dicho URI en funcionamiento.  */
-                Uri uri = FileProvider.getUriForFile(getActivity(),
-                        getActivity().getApplicationContext().getPackageName() + ".provider", archivoPDF);
+                 * el permiso de los file providers (además del XML con las rutas de los archivos), sin eso, prácticamente -
+                 * no se podria compartir el URI hacia otros archivos, pese que ya este dicho URI en funcionamiento. */
+                Uri uri = FileProvider.getUriForFile(getActivity(), getActivity().getApplicationContext().
+                        getPackageName() + ".provider", archivoPDF);
 
                 /* Aqui lo que se esta haciendo es hacer una especie de hipervinculo para el documento PDF, esto -
                  * se logra gracias a que el ACTION_VIEW le dice al intent que tiene que mostrar el contenido, -

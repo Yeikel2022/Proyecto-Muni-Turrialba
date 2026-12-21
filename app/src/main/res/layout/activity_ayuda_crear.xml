@@ -7,7 +7,6 @@
     android:layout_height="match_parent"
     android:background="@drawable/turrialba">
 
-
     <ImageView
         android:id="@+id/id_img_bienvenidaCrearAyuda"
         android:layout_width="310dp"
@@ -45,7 +44,8 @@
             android:layout_width="325dp"
             android:layout_height="33dp"
             android:layout_marginStart="20dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="5dp"
             android:fontFamily="sans-serif"
             android:paddingTop="2dp"
             android:paddingEnd="15dp"
@@ -57,123 +57,137 @@
             android:textStyle="bold"
             android:typeface="normal" />
 
-        <TextView
-            android:id="@+id/txt_InfoCrearAyuda"
-            android:layout_width="325dp"
-            android:layout_height="180dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="10dp"
-            android:fontFamily="sans-serif"
-            android:paddingStart="5dp"
-            android:text="@string/InformacionCrearFAQ"
-            android:textAlignment="textStart"
-            android:textAppearance="@style/TextAppearance.AppCompat.Small"
-            android:textColor="@color/black"
-            android:textSize="20sp"
-            android:textStyle="italic"
-            android:typeface="normal" />
+        <ScrollView
+            android:id="@+id/sv_ScrollVertical_CrearAyuda"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
 
-        <EditText
-            android:id="@+id/edtxt_Pregunta"
-            android:layout_width="325dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/border_text"
-            android:fontFamily="sans-serif"
-            android:hint="Pregunta:"
-            android:paddingStart="5dp"
-            android:textAlignment="textStart"
-            android:textAppearance="@style/TextAppearance.AppCompat.Small"
-            android:textColor="@color/black"
-            android:textColorHint="@color/black"
-            android:textSize="20sp"
-            android:textStyle="italic"
-            android:typeface="normal" />
+            <LinearLayout
+                android:id="@+id/lnl_ContenidoVertical_CrearAyuda"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
-        <EditText
-            android:id="@+id/edtxt_Respuesta"
-            android:layout_width="325dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/border_text"
-            android:fontFamily="sans-serif"
-            android:hint="Respuesta:"
-            android:paddingStart="5dp"
-            android:textAlignment="textStart"
-            android:textAppearance="@style/TextAppearance.AppCompat.Small"
-            android:textColor="@color/black"
-            android:textColorHint="@color/black"
-            android:textSize="20sp"
-            android:textStyle="italic"
-            android:typeface="normal" />
+                <TextView
+                    android:id="@+id/txt_InfoCrearAyuda"
+                    android:layout_width="325dp"
+                    android:layout_height="180dp"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginTop="15dp"
+                    android:fontFamily="sans-serif"
+                    android:text="@string/InformacionCrearFAQ"
+                    android:textAlignment="textStart"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                    android:textColor="@color/black"
+                    android:textSize="20sp"
+                    android:textStyle="italic"
+                    android:typeface="normal" />
 
-        <Spinner
-            android:id="@+id/sp_tipoPrioridad"
-            android:layout_width="325dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/border_text"
-            android:dropDownWidth="325dp"
-            android:entries="@array/listaTipo_Prioridades"
-            android:paddingStart="5dp"
-            android:popupBackground="@drawable/border_text"
-            android:spinnerMode="dropdown" />
+            <EditText
+                android:id="@+id/edtxt_Pregunta"
+                android:layout_width="325dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/border_text"
+                android:fontFamily="sans-serif"
+                android:hint="Pregunta:"
+                android:paddingStart="5dp"
+                android:textAlignment="textStart"
+                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textColor="@color/black"
+                android:textColorHint="@color/black"
+                android:textSize="20sp"
+                android:textStyle="italic"
+                android:typeface="normal" />
 
-        <ImageView
-            android:id="@+id/img_fotoCrearAyuda"
-            android:layout_width="304dp"
-            android:layout_height="226dp"
-            android:layout_marginStart="30dp"
-            android:layout_marginTop="5dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/icono_contenido_no_disponible"
-            android:visibility="gone" />
+            <EditText
+                android:id="@+id/edtxt_Respuesta"
+                android:layout_width="325dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/border_text"
+                android:fontFamily="sans-serif"
+                android:hint="Respuesta:"
+                android:paddingStart="5dp"
+                android:textAlignment="textStart"
+                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textColor="@color/black"
+                android:textColorHint="@color/black"
+                android:textSize="20sp"
+                android:textStyle="italic"
+                android:typeface="normal" />
 
-        <TextView
-            android:id="@+id/txt_MensajeCrearAyuda"
-            android:layout_width="328dp"
-            android:layout_height="201dp"
-            android:layout_alignTop="@+id/id_SeccionesCrearAyuda"
-            android:layout_alignParentStart="true"
-            android:layout_alignParentEnd="true"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="15dp"
-            android:fontFamily="sans-serif"
-            android:textAlignment="center"
-            android:textColor="@color/black"
-            android:textSize="30sp"
-            android:textStyle="bold"
-            android:typeface="normal"
-            android:visibility="gone" />
+            <Spinner
+                android:id="@+id/sp_tipoPrioridad"
+                android:layout_width="325dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/border_text"
+                android:dropDownWidth="325dp"
+                android:entries="@array/listaTipo_Prioridades"
+                android:paddingStart="5dp"
+                android:popupBackground="@drawable/border_text"
+                android:spinnerMode="dropdown" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_Crear"
+                    android:layout_width="159dp"
+                    android:layout_height="63dp"
+                    android:layout_marginStart="100dp"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="20dp"
+                    android:background="@drawable/custom_buttons"
+                    android:checked="true"
+                    android:clickable="true"
+                    android:fontFamily="sans-serif"
+                    android:text="Crear"
+                    android:textAlignment="center"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textColor="@color/black"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:typeface="normal"
+                    app:backgroundTint="@null"
+                    app:icon="@drawable/icono_agregar"
+                    app:iconPadding="-8dp"
+                    app:iconSize="40dp"
+                    app:iconTint="@color/black" />
+
+            <ImageView
+                android:id="@+id/img_fotoCrearAyuda"
+                android:layout_width="304dp"
+                android:layout_height="226dp"
+                android:layout_marginStart="30dp"
+                android:layout_marginTop="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/icono_contenido_no_disponible"
+                android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/txt_MensajeCrearAyuda"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_alignTop="@+id/id_SeccionesCrearAyuda"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginTop="15dp"
+                    android:fontFamily="sans-serif"
+                    android:textAlignment="center"
+                    android:textColor="@color/black"
+                    android:textSize="25sp"
+                    android:textStyle="bold"
+                    android:typeface="normal"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
+        </ScrollView>
+
     </LinearLayout>
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_Crear"
-        android:layout_width="159dp"
-        android:layout_height="63dp"
-        android:background="@drawable/custom_buttons"
-        android:checked="true"
-        android:clickable="true"
-        android:fontFamily="sans-serif"
-        android:text="Crear"
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
-        android:textColor="@color/black"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        android:typeface="normal"
-        app:backgroundTint="@null"
-        app:icon="@drawable/icono_agregar"
-        app:iconPadding="-8dp"
-        app:iconSize="40dp"
-        app:iconTint="@color/black"
-        app:layout_constraintBottom_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/id_SeccionesCrearAyuda" />
 
     <View
         android:id="@+id/id_VistaDerechosCopy"
@@ -183,33 +197,15 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btn_Crear" />
+        app:layout_constraintTop_toBottomOf="@+id/id_SeccionesCrearAyuda" />
 
     <TextView
         android:id="@+id/txt_DerechosCopy"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
         android:fontFamily="sans-serif"
-        android:text="© Copyright - Municipalidad de Turrialba."
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
-        android:textColor="@color/black"
-        android:textSize="18sp"
-        android:textStyle="bold|italic"
-        android:typeface="normal"
-        app:layout_constraintBottom_toTopOf="@+id/txt_DerechosCopy1"
-        app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintVertical_bias="0.65" />
-
-    <TextView
-        android:id="@+id/txt_DerechosCopy1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:fontFamily="sans-serif"
-        android:text="Todos los derechos reservados."
+        android:text="@string/DerechosAutor"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -218,8 +214,7 @@
         android:typeface="normal"
         app:layout_constraintBottom_toBottomOf="@+id/id_VistaDerechosCopy"
         app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintHorizontal_bias="0.495"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy" />
-
+        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
+        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

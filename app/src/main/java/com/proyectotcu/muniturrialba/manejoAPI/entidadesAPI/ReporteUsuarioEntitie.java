@@ -2,13 +2,14 @@ package com.proyectotcu.muniturrialba.manejoAPI.entidadesAPI;
 
 public class ReporteUsuarioEntitie {
     private String numeroDocumento;
-
     private String documentoPDF;
+
 
     public ReporteUsuarioEntitie(String numeroDocumento, String documentoPDF) {
         this.numeroDocumento = numeroDocumento;
         this.documentoPDF = documentoPDF;
     }
+
 
     public String getNumeroDocumento() {
         return numeroDocumento;

@@ -14,45 +14,48 @@ import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Query;
 
+
 public interface PermisoTiempoInterface {
 
     // |===========| Metodos de tipo: GET |===========|
 
-    /* Metodo que sirve para traer a todos los usuarios -
-     * del sistema. */
-    @GET("api/permisosTiempo")
-    Call<List<ExtensionPermisoTiempoEntitie>> obtenerPermisosTiempo(@Query("tokenAcceso") String jwtToken);
+    //Metodo que sirve para traer todos los permisos de tiempo respectivamente.
+    @GET("api/obtenerPermisosTiempo")
+    Call<List<ExtensionPermisoTiempoEntitie>> obtenerPermisosTiempo(@Query("tokenAcceso") String tokenAcceso,
+                                                                    @Query("tokenRefrescado") String tokenRefrescado);
+
 
 
     // |===========| Metodos de tipo: POST |===========|
 
-    /* Metodo que sirve para registrar a un nuevo usuario -
-     * respectivamente. */
+    //Metodo que sirve para crear un nuevo permiso de tiempo de un empleado(a) respectivamente.
     @Headers("Content-Type: application/json")
     @POST("api/crearPermisosTiempo")
     Call<PermisoTiempoEntitie> crearPermisosTiempo(@Body PermisoTiempoEntitie permisoTiempoEntitie,
-                                                   @Query("cedulaUsuario") String cedula,
-                                                   @Query("tokenAcceso") String jwtToken);
+                                                   @Query("cedulaUsuario") String cedulaUsuario,
+                                                   @Query("tokenAcceso") String tokenAcceso,
+                                                   @Query("tokenRefrescado") String tokenRefrescado);
 
 
 
     // |===========| Metodos de tipo: PUT |===========|
-    /* Metodo que sirve para actualizar una pregunta y respuesta -
-     * respectivamente. */
+
+    //Metodo que sirve para actualizar un permiso de tiempo de un empleado(a) respectivamente.
     @Headers("Content-Type: application/json")
     @PUT("api/actualizarPermisosTiempo")
     Call<Boolean> actualizarPermisosTiempo(@Body PermisoTiempoEntitie permisoTiempoEntitie,
-                                           @Query("cedulaUsuario") String cedula,
-                                           @Query("tokenAcceso") String jwtToken);
+                                           @Query("cedulaUsuario") String cedulaUsuario,
+                                           @Query("tokenAcceso") String tokenAcceso,
+                                           @Query("tokenRefrescado") String tokenRefrescado);
 
 
 
     // |===========| Metodos de tipo: DELETE |===========|
-    /* Metodo que sirve para eliminar una pregunta y respuesta -
-     * respectivamente. */
+
+    //Metodo que sirve para eliminar un permiso de tiempo de un empleado(a) respectivamente.
     @Headers("Content-Type: application/json")
     @DELETE("api/eliminarPermisosTiempo")
-    Call<Boolean> eliminarPermisosTiempo(@Query("cedulaUsuario") String cedula,
-                                         @Query("tokenAcceso") String jwtToken);
-
+    Call<Boolean> eliminarPermisosTiempo(@Query("cedulaUsuario") String cedulaUsuario,
+                                         @Query("tokenAcceso") String tokenAcceso,
+                                         @Query("tokenRefrescado") String tokenRefrescado);
 }

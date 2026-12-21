@@ -29,6 +29,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -41,14 +42,10 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
     String correoRecorrido;
 
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+    //Interfaz que contiene los métodos de la entidad permiso.
     PermisoInterface permisoInterface;
 
 
-    /* Este metodo sirve para poder crear y enlazar la clase hacia la vista respectiva.
-     * También, se sustituyo aspectos similares (como por ejemplo el "find by id"), por -
-     * el uso del ViewBinding. El cual es una nueva forma para llamar los elementos de -
-     * la vista de una forma más optimizada. */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         permisosUsuario_EmpleadosCrearBinding = ActivityPermisosUsuarioEmpleadoBinding.inflate(getLayoutInflater());
@@ -65,40 +62,40 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
         permisosUsuario_EmpleadosCrearBinding.txtMensajePermisosUsuarioEmpleado.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            /* Aqui lo que se hace es obtener el correo -
-             * que nosotros habiamos enviado anteriormente -
-             * en la clase de: "VistaCodigo". De forma que -
-             * ahora se guarda ese correo y se pueda enviar -
-             * hacia a la siguiente vista, que es donde se va -
-             * a ocupar (de ahi el getStringExtra("Correo")).*/
+            /* Aqui lo que se hace es mostrar los datos que tiene el empleado(a) que fue seleccionado -
+             * anteriormente. */
             Intent recuperarEmpleado = getIntent();
             correoRecorrido = recuperarEmpleado.getStringExtra("Correo");
 
-            /* Luego, lo segundo seria acceder al archivo XML que tiene como nombre: -
-             * "Archivo_Autenticacion", esto de forma privada. Y, si sucede que no -
-             * esta creado, entonces el sistema lo crearia automaticamente. */
-            SharedPreferences archivoXML = getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
 
-            /* Después, lo tercero seria obtener un texto llamado: "JWT_token", el cual esta dentro -
-             * del archivo que tiene como nombre: "Archivo_Autenticacion". Esto porque en dicho texto -
-             * esta guardado el token que el usuario recibio por parte del API.
-             *
-             * Ahora, si resulta que en dicho texto no hay nada, entonces mandaria como respuesta un -
-             * nulo respectivamente. */
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. */
+            SharedPreferences archivoXML = getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            permisoInterface = ConexionAPI.Conexion_API_Permiso_UsuarioEmpleado(this);
 
-            Call<PermisoEntitie> obtenerPermisos = permisoInterface.obtenerPermisos(correoRecorrido, tokenGuardado);
+            /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+             * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+             * como tal el que se debe de usar en primera instancia es el token de acceso. */
+            if(EmpleadoFragment.empleadosPermitirTokenRefrescado == false) {
+                permisoInterface = ConexionAPI.Conexion_API_Permiso_UsuarioEmpleado(this, false);
+
+            } else {
+                permisoInterface = ConexionAPI.Conexion_API_Permiso_UsuarioEmpleado(this, true);
+            }
+
+            /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener los permisos del -
+             * empleado(a) desde el API. */
+            Call<PermisoEntitie> obtenerPermisos = permisoInterface.obtenerPermisos(correoRecorrido, tokenAccesoGuardado, tokenRefrescadoGuardado);
 
             obtenerPermisos.enqueue(new Callback<PermisoEntitie>() {
                 @Override
                 public void onResponse(Call<PermisoEntitie> call, Response<PermisoEntitie> response) {
                     if (response.isSuccessful()) {
-
                         Boolean permisoLeer = response.body().getLeer().booleanValue();
                         Boolean permisoCrear = response.body().getCrear().booleanValue();
                         Boolean permisoActualizar = response.body().getActualizar().booleanValue();
@@ -121,12 +118,10 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
                             int errorRaw = response.raw().code();
 
                             if(errorRaw == 401) {
+                                EmpleadoFragment.empleadosPermitirTokenRefrescado = true;
                                 error = " Se finalizo la sesión de su cuenta.";
                             }
 
-                            /* Aqui lo que se hace es ocultar los botones de crear, actualizar, -
-                             * eliminar y seleccionar un registro de FAQ. Y luego se coloca el -
-                             * logo de contenido por defecto. Esto por temas de buenas prácticas. */
                             permisosUsuario_EmpleadosCrearBinding.txtTituloPermisosUsuarioEmpleado.setVisibility(GONE);
                             permisosUsuario_EmpleadosCrearBinding.txtInfoPermisosUsuarioEmpleado.setVisibility(GONE);
                             permisosUsuario_EmpleadosCrearBinding.btnPermisoLeer.setVisibility(GONE);
@@ -142,7 +137,6 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
                             permisosUsuario_EmpleadosCrearBinding.imgFotoPermisosUsuarioEmpleado.setImageResource(R.drawable.icono_contenido_no_disponible);
                             permisosUsuario_EmpleadosCrearBinding.txtMensajePermisosUsuarioEmpleado.setText(getString(R.string.ErrorFragment));
 
-                            /* Esto es para imprimir los mensajes de error. */
                             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(PermisosUsuarioEmpleadoActivity.this);
                             construirAlerta.setIcon(R.drawable.icono_error);
                             construirAlerta.setMessage("Pero en este momento no fue posible asignar los permisos hacia al usuario que fue seleccionado debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -164,10 +158,6 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
                              * las excepciones respectivamente.
                              *
                              * error.printStackTrace(); */
-
-                            /* Aqui lo que se hace es ocultar los botones de crear, actualizar, -
-                             * eliminar y seleccionar un registro de FAQ. Y luego se coloca el -
-                             * logo de contenido por defecto. Esto por temas de buenas prácticas. */
                             permisosUsuario_EmpleadosCrearBinding.txtTituloPermisosUsuarioEmpleado.setVisibility(GONE);
                             permisosUsuario_EmpleadosCrearBinding.txtInfoPermisosUsuarioEmpleado.setVisibility(GONE);
                             permisosUsuario_EmpleadosCrearBinding.btnPermisoLeer.setVisibility(GONE);
@@ -198,8 +188,11 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
                     }
                 }
 
+
                 @Override
                 public void onFailure(Call<PermisoEntitie> call, Throwable t) {
+                    /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                     * Toast.makeText(PermisosUsuarioEmpleadoActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                     permisosUsuario_EmpleadosCrearBinding.txtTituloPermisosUsuarioEmpleado.setVisibility(GONE);
                     permisosUsuario_EmpleadosCrearBinding.txtInfoPermisosUsuarioEmpleado.setVisibility(GONE);
                     permisosUsuario_EmpleadosCrearBinding.btnPermisoLeer.setVisibility(GONE);
@@ -230,6 +223,7 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
             });
 
 
+            //Aqui se define el botón de confirmar:
             permisosUsuario_EmpleadosCrearBinding.btnConfirmarPermisos.setOnClickListener(v -> {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(PermisosUsuarioEmpleadoActivity.this);
                 construirAlerta.setIcon(R.drawable.icono_actualizar);
@@ -239,7 +233,7 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
                 construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        ConfirmarPermisos(tokenGuardado);
+                        ActualizarPermisos(tokenAccesoGuardado, tokenRefrescadoGuardado);
                     }
                 });
 
@@ -270,10 +264,6 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
             permisosUsuario_EmpleadosCrearBinding.txtMensajePermisosUsuarioEmpleado.setVisibility(VISIBLE);
             permisosUsuario_EmpleadosCrearBinding.imgFotoPermisosUsuarioEmpleado.setImageResource(R.drawable.icono_contenido_no_disponible);
             permisosUsuario_EmpleadosCrearBinding.txtMensajePermisosUsuarioEmpleado.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.AutorizacionDenegada)", lo que hace es -
-             * traer un mensaje que se coloco en: "strings.xml" para que el textview: -
-             * "txtMensaje" pueda colocarlo en la pantalla del fragmento (osea en el -
-             * fragment_perfil.xml), esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(PermisosUsuarioEmpleadoActivity.this);
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -288,25 +278,23 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
-                Intent intentPermisos_UsuarioEmpleado = new Intent(PermisosUsuarioEmpleadoActivity.this, ControlEmpleadosActivity.class);
+                Intent intentPermisosAutorizacion = new Intent(PermisosUsuarioEmpleadoActivity.this, ControlEmpleadosActivity.class);
 
-                //Le indica que ejecute el hipervinculo.
-                startActivity(intentPermisos_UsuarioEmpleado);
+                startActivity(intentPermisosAutorizacion);
 
-                /* Sirve para evitar que el usuario se regrese después.
-                 * Esto por temas de buenas prácticas. */
                 finish();
             }
         });
     }
 
 
-    private void ConfirmarPermisos(String tokenUsuario) {
+    /* Metodo que sirve para actualizar los permisos del empleado(a) dentro de la aplicación -
+     * móvil respectivamente. */
+    private void ActualizarPermisos(String tokenAcceso, String tokenRefrescado) {
         leerActualizado = permisosUsuario_EmpleadosCrearBinding.btnPermisoLeer.isChecked();
         crearActualizado = permisosUsuario_EmpleadosCrearBinding.btnPermisoCrear.isChecked();
         actualizarActualizado = permisosUsuario_EmpleadosCrearBinding.btnPermisoActualizar.isChecked();
@@ -314,30 +302,27 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
         descargarActualizado = permisosUsuario_EmpleadosCrearBinding.btnPermisoDescargar.isChecked();
         compartirActualizado = permisosUsuario_EmpleadosCrearBinding.btnPermisoCompartir.isChecked();
 
-        permisoInterface = ConexionAPI.Conexion_API_Permiso_UsuarioEmpleado(this);
+        if(EmpleadoFragment.empleadosPermitirTokenRefrescado == false) {
+            permisoInterface = ConexionAPI.Conexion_API_Permiso_UsuarioEmpleado(this, false);
+
+        } else {
+            permisoInterface = ConexionAPI.Conexion_API_Permiso_UsuarioEmpleado(this, true);
+        }
 
         PermisoEntitie permisoEntitie = new PermisoEntitie(leerActualizado, crearActualizado, actualizarActualizado,
                 eliminarActualizado, descargarActualizado, compartirActualizado);
 
-        Call<Boolean> actualizarPermisos = permisoInterface.actualizarPermisos(permisoEntitie, correoRecorrido, tokenUsuario);
+        Call<Boolean> actualizarPermisos = permisoInterface.actualizarPermisos(permisoEntitie, correoRecorrido, tokenAcceso, tokenRefrescado);
 
-        /* Aqui es cuando notamos si se pudo realizar o no el proceso, en este caso -
-             * el metodo POST.
-             *
-             * Básicamente, con esto podemos ejecutar la petición anterior y además, también -
-             * podemos saber la posible respuesta que pudo brindar el API como tal. */
         actualizarPermisos.enqueue(new Callback<Boolean>() {
-
-            /* Aqui es para saber si hubo una respuesta por parte del API. */
             @Override
             public void onResponse(Call<Boolean> call, Response<Boolean> response) {
                 if (response.isSuccessful()) {
-                    //Imprime un mensaje indicando que se pudo hacer el registro.
                     Toast.makeText(PermisosUsuarioEmpleadoActivity.this,
                             "¡Los permisos del empleado(a) se actualizaron exitosamente!", Toast.LENGTH_SHORT).show();
 
                     /* Se resetean las variables globales. Esto por temas de -
-                     * buenas practicas. */
+                     * buenas prácticas. */
                     leerActualizado = false;
                     crearActualizado = false;
                     actualizarActualizado = false;
@@ -345,8 +330,6 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
                     descargarActualizado = false;
                     compartirActualizado = false;
 
-                    /* Esto es para enviarlo al metodo principal -
-                     * de la aplicación móvil. */
                     VistaRegreso();
                 } else {
                     try {
@@ -356,10 +339,10 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            EmpleadoFragment.empleadosPermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
-                        /* Esto es para imprimir los mensajes de error. */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(PermisosUsuarioEmpleadoActivity.this);
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero en este momento no es posible actualizar los permisos del usuario debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -371,7 +354,6 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
 
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
-
 
                         /* Este sirve solo para el logcat:
                          * System.out.println(error); */
@@ -397,17 +379,11 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
                 }
             }
 
-            /* Aqui es para saber si hubo un fallo en dar la respuesta -
-             * por parte del API. */
+
             @Override
             public void onFailure(Call<Boolean> call, Throwable t) {
-                /* Sirve para imprimir el mensaje que se recibio -
-                 * anteriormente.
-                 *
-                 * NOTA: Este comando es para ver que fallo, el -
-                 * usuario no lo debe ver:
-                 * Toast.makeText(AyudaCrearActivity.this, t.getLocalizedMessage(),
-                 * Toast.LENGTH_SHORT).show(); */
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(PermisosUsuarioEmpleadoActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(PermisosUsuarioEmpleadoActivity.this);
                 construirAlerta.setIcon(R.drawable.icono_error);
                 construirAlerta.setMessage("Pero no es posible actualizar los permisos del usuario en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -424,15 +400,13 @@ public class PermisosUsuarioEmpleadoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) de regreso al fragmento de empleado -
+     * respectivamente. */
     private void VistaRegreso() {
-        //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
-        Intent intentPermisos_UsuarioEmpleado = new Intent(PermisosUsuarioEmpleadoActivity.this, ControlEmpleadosActivity.class);
+        Intent intentPermisosAutorizacion = new Intent(PermisosUsuarioEmpleadoActivity.this, ControlEmpleadosActivity.class);
 
-        //Le indica que ejecute el hipervinculo.
-        startActivity(intentPermisos_UsuarioEmpleado);
+        startActivity(intentPermisosAutorizacion);
 
-        /* Sirve para evitar que el usuario se regrese después.
-         * Esto por temas de buenas prácticas. */
         finish();
     }
 }

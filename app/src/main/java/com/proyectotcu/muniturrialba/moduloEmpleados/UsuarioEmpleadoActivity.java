@@ -13,6 +13,7 @@ import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
@@ -45,6 +46,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class UsuarioEmpleadoActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -62,8 +64,10 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
     CheckBox campoCheckBox;
     List<ExtensionEmpleadoUsuarioEntitie> datosOrdenados;
 
+    public static Boolean usuarioEmpleado_PermitirTokenRefrescado = false;
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+
+    //Interfaz que contiene los métodos de la entidad empleado.
     EmpleadoInterface empleadoInterface;
 
 
@@ -83,15 +87,25 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
         listaUsuarioEmpleadosBinding.txtMensajeUsuarioEmpleado.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
+            /* Aqui lo que se hace es obtener todos los datos para saber quién y donde se debe -
+             * de regresar luego de terminar la acción que se estaria haciendo en esta clase. */
             tipoAccionRecorrido = getIntent().getStringExtra("Tipo_De_Accion");
             tipoRegresoRecorrido = getIntent().getStringExtra("Regresar");
 
-            SharedPreferences archivoXML = this.getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. */
+            SharedPreferences archivoXML = this.getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
+
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.setTooltipText("Sirve para buscar el nombre de un empleado(a) respectivamente. ");
+            }
 
             listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
                 @Override
@@ -101,24 +115,29 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
 
                 @Override
                 public boolean onQueryTextSubmit(String query) {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, query);
+                    BuscarUsuariosEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
                     listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.clearFocus();
                     return true;
                 }
             });
+
             listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.setOnCloseListener(new SearchView.OnCloseListener() {
                 @Override
                 public boolean onClose() {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
+                    BuscarUsuariosEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
                     listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.clearFocus();
                     listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.setIconifiedByDefault(true);
                     return false;
                 }
             });
 
+
+            /* Aqui lo que se esta haciendo es validar que tipo de clase esta solicitando la información de los -
+             * empleados(as) respectivamente. */
             if("Crear_PermisoTiempo".equals(tipoAccionRecorrido)) {
-                listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(UsuarioEmpleadoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(UsuarioEmpleadoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de seleccionar este empleado(a)?")
                             .setTitle("Confirmar Usuario.");
 
@@ -143,8 +162,9 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
             }
 
             if("Crear_Salario".equals(tipoAccionRecorrido)) {
-                listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(UsuarioEmpleadoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(UsuarioEmpleadoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de seleccionar este empleado(a)?")
                             .setTitle("Confirmar Usuario.");
 
@@ -169,8 +189,9 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
             }
 
             if("Crear_ArchivoReciente".equals(tipoAccionRecorrido)) {
-                listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(UsuarioEmpleadoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(UsuarioEmpleadoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de seleccionar este empleado(a)?")
                             .setTitle("Confirmar Usuario.");
 
@@ -194,10 +215,10 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                 });
             }
 
-
             if("Actualizar_ArchivoReciente".equals(tipoAccionRecorrido)) {
-                listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(UsuarioEmpleadoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(UsuarioEmpleadoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de seleccionar este empleado(a)?")
                             .setTitle("Confirmar Usuario.");
 
@@ -221,7 +242,7 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                 });
             }
 
-            MostrarUsuarioEmpleados(tokenGuardado,  null, false);
+            MostrarUsuarioEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
 
         } catch (Exception error) {
             listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.setVisibility(GONE);
@@ -249,10 +270,12 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                /* Aqui lo que se esta haciendo es validar que tipo de clase se debe de regresar cuando el -
+                 * usuario(a) decida darle al botón de hacia atrás respectivamente. */
                 if("PermisoTiempo".equals(tipoRegresoRecorrido)) {
                     Intent intentPermisoTiempo = new Intent(UsuarioEmpleadoActivity.this, PermisoTiempoCrearActivity.class);
 
@@ -294,19 +317,22 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
     }
 
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionEmpleadoUsuarioEntitie> listaDatos, String textoIngresado) {
+    /* Metodo que sirve para buscar los empleados(as) dentro de la aplicación -
+     * móvil respectivamente. */
+    private void BuscarUsuariosEmpleados(String tokenAcceso, String tokenRefrescado, List<ExtensionEmpleadoUsuarioEntitie> listaDatos,
+                                         String textoIngresado) {
         try {
             List<ExtensionEmpleadoUsuarioEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarUsuarioEmpleados(tokenUsuario, datosFiltrados, false);
+                MostrarUsuarioEmpleados(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionEmpleadoUsuarioEntitie empleadoUsuarioEntitie : listaDatos) {
                     String nombreEmpleado = empleadoUsuarioEntitie.getNombre_Empleado().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(empleadoUsuarioEntitie);
                     }
                 }
@@ -324,10 +350,10 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarUsuarioEmpleados(tokenUsuario, datosFiltrados, false);
+                    MostrarUsuarioEmpleados(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarUsuarioEmpleados(tokenUsuario, datosFiltrados, true);
+                    MostrarUsuarioEmpleados(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -359,22 +385,37 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
     }
 
 
-    private void MostrarUsuarioEmpleados(String tokenUsuario, List<ExtensionEmpleadoUsuarioEntitie> listaActualizada, Boolean autorizacion) {
+    /* Metodo que sirve para mostrar todos los empleados(as) dentro de la aplicación -
+     * móvil respectivamente. */
+    private void MostrarUsuarioEmpleados(String tokenAcceso, String tokenRefrescado, List<ExtensionEmpleadoUsuarioEntitie> listaActualizada,
+                                         Boolean autorizacion) {
 
-        empleadoInterface = ConexionAPI.Conexion_API_Empleado(this);
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(usuarioEmpleado_PermitirTokenRefrescado == false) {
+            empleadoInterface = ConexionAPI.Conexion_API_Empleado(this, false);
 
-        Call<List<ExtensionEmpleadoUsuarioEntitie>> mostrarEmpleados = empleadoInterface.obtenerEmpleados(tokenUsuario);
+        } else {
+            empleadoInterface = ConexionAPI.Conexion_API_Empleado(this, true);
+        }
+
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * empleados(as) desde el API. */
+        Call<List<ExtensionEmpleadoUsuarioEntitie>> mostrarEmpleados = empleadoInterface.obtenerEmpleados(tokenAcceso, tokenRefrescado);
 
         mostrarEmpleados.enqueue(new Callback<List<ExtensionEmpleadoUsuarioEntitie>>() {
             @Override
             public void onResponse(Call<List<ExtensionEmpleadoUsuarioEntitie>> call, Response<List<ExtensionEmpleadoUsuarioEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     listaUsuarioEmpleadosBinding.tblTablaUsuarioEmpleado.removeAllViews();
                     listaUsuarioEmpleadosBinding.tbrPrimeraFilaUsuarioEmpleado.setVisibility(GONE);
                     listaUsuarioEmpleadosBinding.btnSeleccionDatoUsuarioEmpleado.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionEmpleadoUsuarioEntitie>() {
                         @Override
@@ -383,7 +424,10 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         listaUsuarioEmpleadosBinding.tblTablaUsuarioEmpleado.removeAllViews();
 
@@ -418,7 +462,6 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionEmpleadoUsuarioEntitie empleados = listaActualizada.get(i);
                             String Nombre  = empleados.getNombre_Empleado().trim();
@@ -553,7 +596,6 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
 
-
                             ExtensionEmpleadoUsuarioEntitie empleados = datosOrdenados.get(i);
                             String Nombre  = empleados.getNombre_Empleado().trim();
                             String Apellidos = empleados.getApellido1_Empleado().trim() + " " + empleados.getApellido2_Empleado().trim();
@@ -655,16 +697,18 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
 
                 } else {
                     try {
+                        /* Esto permite leer el error del Body, de modo -
+                         * que sirva en el debug. */
                         String error = response.errorBody().string();
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            usuarioEmpleado_PermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
                         listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.setVisibility(GONE);
                         listaUsuarioEmpleadosBinding.txtTituloListaUsuarioEmpleado.setVisibility(View.GONE);
-
                         listaUsuarioEmpleadosBinding.hsvScrollHorizontalUsuarioEmpleado.setVisibility(View.GONE);
                         listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setVisibility(GONE);
 
@@ -686,10 +730,17 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
 
+                        /* Este sirve solo para el logcat:
+                         * System.out.println(error); */
                     } catch (Exception error) {
+                        /* El printStackTrace(), sirve para aspectos de depuración.
+                         * Esto debido a que ayuda a entender donde y porque ocurrio -
+                         * un error durante la ejecución del proyecto. En este caso -
+                         * las excepciones respectivamente.
+                         *
+                         * error.printStackTrace(); */
                         listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.setVisibility(GONE);
                         listaUsuarioEmpleadosBinding.txtTituloListaUsuarioEmpleado.setVisibility(View.GONE);
-
                         listaUsuarioEmpleadosBinding.hsvScrollHorizontalUsuarioEmpleado.setVisibility(View.GONE);
                         listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setVisibility(GONE);
 
@@ -717,9 +768,10 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<List<ExtensionEmpleadoUsuarioEntitie>> call, Throwable t) {
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(UsuarioEmpleadoActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 listaUsuarioEmpleadosBinding.svBuscarUsuarioEmpleado.setVisibility(GONE);
                 listaUsuarioEmpleadosBinding.txtTituloListaUsuarioEmpleado.setVisibility(View.GONE);
-
                 listaUsuarioEmpleadosBinding.hsvScrollHorizontalUsuarioEmpleado.setVisibility(View.GONE);
                 listaUsuarioEmpleadosBinding.btnConfirmarUsuarioEmpleado.setVisibility(GONE);
 
@@ -745,6 +797,8 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -762,11 +816,15 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de crear -
+     * un permiso de tiempo respectivamente. */
     private void VistaPermisoTiempoCrear() {
         try {
             Integer cantidadChecks = 0;
             ExtensionEmpleadoUsuarioEntitie datoSeleccionado = null;
 
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los empleados(as), -
+             * para buscar aquel dato que fue seleccionado por el usuario(a). */
             for(int i = 0; i < listaUsuarioEmpleadosBinding.tblTablaUsuarioEmpleado.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) listaUsuarioEmpleadosBinding.tblTablaUsuarioEmpleado.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -778,7 +836,7 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                 }
             }
 
-
+            //Aqui valida si realmente el usuario(a) selecciono un empleado(a).
             if(cantidadChecks == 1 && datoSeleccionado != null) {
                 String Nombre = datoSeleccionado.getNombre_Empleado().trim();
                 String Apellidos = datoSeleccionado.getApellido1_Empleado().trim() + " " + datoSeleccionado.getApellido2_Empleado().trim();
@@ -788,7 +846,6 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
 
 
                 Intent intentPermisoTiempoCrear = new Intent(UsuarioEmpleadoActivity.this, PermisoTiempoCrearActivity.class);
-
                 intentPermisoTiempoCrear.putExtra("Nombre", Nombre);
                 intentPermisoTiempoCrear.putExtra("Apellidos", Apellidos);
                 intentPermisoTiempoCrear.putExtra("Cedula", Cedula);
@@ -839,6 +896,8 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de crear -
+     * un registro de salario respectivamente. */
     private void VistaSalarioCrear() {
         try {
             Integer cantidadChecks = 0;
@@ -866,7 +925,6 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
 
 
                 Intent intentSalarioCrear = new Intent(UsuarioEmpleadoActivity.this, ControlSalarioCrearActivity.class);
-
                 intentSalarioCrear.putExtra("Nombre", Nombre);
                 intentSalarioCrear.putExtra("Apellidos", Apellidos);
                 intentSalarioCrear.putExtra("Edad", Edad);
@@ -918,6 +976,8 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de crear -
+     * un registro de archivo respectivamente. */
     private void VistaArchivoRecienteCrear() {
         try {
             Integer cantidadChecks = 0;
@@ -943,8 +1003,8 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
                 String Correo = datoSeleccionado.getCorreo_Electronico_Empleado().trim();
                 String Departamento = datoSeleccionado.getDepartamento().trim();
 
-                Intent intentArchivoCrear = new Intent(UsuarioEmpleadoActivity.this, ArchivoRecienteCrearActivity.class);
 
+                Intent intentArchivoCrear = new Intent(UsuarioEmpleadoActivity.this, ArchivoRecienteCrearActivity.class);
                 intentArchivoCrear.putExtra("nombre_UsuarioRecorrido", Nombre);
                 intentArchivoCrear.putExtra("primerApellido_UsuarioRecorrido", PrimerApellido);
                 intentArchivoCrear.putExtra("segundoApellido_UsuarioRecorrido", SegundoApellido);
@@ -996,6 +1056,8 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de actualizar -
+     * un registro de archivo respectivamente. */
     private void VistaArchivoRecienteActualizar() {
         try {
             Integer cantidadChecks = 0;
@@ -1023,8 +1085,8 @@ public class UsuarioEmpleadoActivity extends AppCompatActivity {
 
                 ArchivoRecienteActualizarActivity.segundaAutorizacion_ArchivoActualizar = true;
 
-                Intent intentArchivoActualizar = new Intent(UsuarioEmpleadoActivity.this, ArchivoRecienteActualizarActivity.class);
 
+                Intent intentArchivoActualizar = new Intent(UsuarioEmpleadoActivity.this, ArchivoRecienteActualizarActivity.class);
                 intentArchivoActualizar.putExtra("nombre_Destinatario", Nombre);
                 intentArchivoActualizar.putExtra("primerApellido_Destinatario", PrimerApellido);
                 intentArchivoActualizar.putExtra("segundoApellido_Destinatario", SegundoApellido);

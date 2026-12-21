@@ -13,6 +13,7 @@ import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.widget.CheckBox;
@@ -42,6 +43,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -54,8 +56,8 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
             margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido, paddingEndContenido;
 
     TableRow.LayoutParams parametrosCheckBox, parametrosContenido;
-
     String tipoAccionRecorrido, tipoRegresoRecorrido;
+
     TableRow nuevaFila;
     CheckBox campoCheckBox;
 
@@ -63,8 +65,9 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
     ArrayList<ExtensionPermisoTiempoEntitie> Lista_Tabla = new ArrayList<>();
 
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+    //Interfaz que contiene los métodos de la entidad permiso de tiempo.
     PermisoTiempoInterface permisoTiempoInterface;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,15 +85,25 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
         listaPermisoTiempoInfoBinding.txtMensajeInfoPermisoTiempoLista.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
+            /* Aqui lo que se hace es obtener todos los datos para saber quién y donde se debe -
+             * de regresar luego de terminar la acción que se estaria haciendo en esta clase. */
             tipoAccionRecorrido = getIntent().getStringExtra("Tipo_De_Accion");
             tipoRegresoRecorrido = getIntent().getStringExtra("Regresar");
 
-            SharedPreferences archivoXML = this.getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. */
+            SharedPreferences archivoXML = this.getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
+
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.setTooltipText("Sirve para buscar el nombre de un empleado(a) que esta relacionado a un permiso de tiempo respectivamente. ");
+            }
 
             listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
                 @Override
@@ -100,7 +113,7 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
 
                 @Override
                 public boolean onQueryTextSubmit(String query) {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, query);
+                    BuscarPermisosTiempo(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
                     listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.clearFocus();
                     return true;
                 }
@@ -109,16 +122,20 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
             listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.setOnCloseListener(new SearchView.OnCloseListener() {
                 @Override
                 public boolean onClose() {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
+                    BuscarPermisosTiempo(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
                     listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.clearFocus();
                     listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.setIconifiedByDefault(true);
                     return false;
                 }
             });
 
+
+            /* Aqui lo que se esta haciendo es validar que tipo de clase del reporte de tiempo esta solicitando -
+             * la información de los permisos de tiempo respectivamente. */
             if("Generar_ReporteTiempo".equals(tipoAccionRecorrido)) {
-                listaPermisoTiempoInfoBinding.btnConfirmarInfoPermisoTiempoLista.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReportePermisoTiempoInfoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaPermisoTiempoInfoBinding.btnConfirmarInfoPermisoTiempoLista.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReportePermisoTiempoInfoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de añadir estos registros extras?")
                             .setTitle("Confirmar Registro Extra.");
 
@@ -143,8 +160,9 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
             }
 
             if("Editar_ReporteTiempo".equals(tipoAccionRecorrido)) {
-                listaPermisoTiempoInfoBinding.btnConfirmarInfoPermisoTiempoLista.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReportePermisoTiempoInfoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaPermisoTiempoInfoBinding.btnConfirmarInfoPermisoTiempoLista.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReportePermisoTiempoInfoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de añadir estos registros extras?")
                             .setTitle("Confirmar Registro Extra.");
 
@@ -168,12 +186,11 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                 });
             }
 
-            MostrarReportesTiempo(tokenGuardado, null, false);
+            MostrarPermisosTiempo(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
 
         } catch (Exception error) {
             listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.setVisibility(GONE);
             listaPermisoTiempoInfoBinding.txtTituloInfoPermisoTiempoLista.setVisibility(GONE);
-
             listaPermisoTiempoInfoBinding.hsvScrollHorizontalInfoPermisosTiempoLista.setVisibility(GONE);
             listaPermisoTiempoInfoBinding.btnConfirmarInfoPermisoTiempoLista.setVisibility(GONE);
 
@@ -196,15 +213,15 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                /* Aqui lo que se esta haciendo es validar que tipo de clase se debe de regresar cuando el -
+                 * usuario(a) decida darle al botón de hacia atrás respectivamente. */
                 if("ReporteTiempoGenerar".equals(tipoRegresoRecorrido)) {
                     Intent intentRegreso = new Intent(ReportePermisoTiempoInfoActivity.this, ReportePermisoTiempoGenerarActivity.class);
 
-                    /* Si regresa a: ReporteUsuarioGenerarActivity, quiere decir que el usuario no quiso añadir otro -
-                     * dato, por lo que entonces se indica que la autorización estaria en falso para que muestre los -
-                     * datos que el usuario selecciono originalmente. */
                     ReportePermisoTiempoGenerarActivity.AutorizacionTiempo = false;
 
                     startActivity(intentRegreso);
@@ -215,9 +232,6 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                 if("ReporteTiempoEditar".equals(tipoRegresoRecorrido)) {
                     Intent intentRegreso = new Intent(ReportePermisoTiempoInfoActivity.this, ReportePermisoTiempoEditarActivity.class);
 
-                    /* Si regresa a: ReporteUsuarioGenerarActivity, quiere decir que el usuario no quiso añadir otro -
-                     * dato, por lo que entonces se indica que la autorización estaria en falso para que muestre los -
-                     * datos que el usuario selecciono originalmente. */
                     ReportePermisoTiempoEditarActivity.AutorizacionTiempoEditar = false;
 
                     startActivity(intentRegreso);
@@ -229,19 +243,22 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
     }
 
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionPermisoTiempoEntitie> listaDatos, String textoIngresado) {
+    /* Metodo que sirve para buscar los permisos de tiempo dentro de la aplicación -
+     * móvil respectivamente. */
+    private void BuscarPermisosTiempo(String tokenAcceso, String tokenRefrescado, List<ExtensionPermisoTiempoEntitie> listaDatos,
+                                      String textoIngresado) {
         try {
             List<ExtensionPermisoTiempoEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarReportesTiempo(tokenUsuario, datosFiltrados, false);
+                MostrarPermisosTiempo(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionPermisoTiempoEntitie permisoTiempoEntitie : listaDatos) {
                     String nombreEmpleado = permisoTiempoEntitie.getNombre().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(permisoTiempoEntitie);
                     }
                 }
@@ -259,10 +276,10 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarReportesTiempo(tokenUsuario, datosFiltrados, false);
+                    MostrarPermisosTiempo(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarReportesTiempo(tokenUsuario, datosFiltrados, true);
+                    MostrarPermisosTiempo(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -294,22 +311,37 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
     }
 
 
-    private void MostrarReportesTiempo(String tokenUsuario, List<ExtensionPermisoTiempoEntitie> listaActualizada, Boolean autorizacion) {
+    /* Metodo que sirve para mostrar todos los permisos de tiempo dentro de la aplicación -
+     * móvil respectivamente. */
+    private void MostrarPermisosTiempo(String tokenAcceso, String tokenRefrescado, List<ExtensionPermisoTiempoEntitie> listaActualizada,
+                                       Boolean autorizacion) {
 
-        permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(this);
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(ReportePermisoTiempoFragment.reporteTiempo_PermitirTokenRefrescado == false) {
+            permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(this, false);
 
-        Call<List<ExtensionPermisoTiempoEntitie>> mostrarPermisosTiempo = permisoTiempoInterface.obtenerPermisosTiempo(tokenUsuario);
+        } else {
+            permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(this, true);
+        }
+
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * permisos de tiempo desde el API. */
+        Call<List<ExtensionPermisoTiempoEntitie>> mostrarPermisosTiempo = permisoTiempoInterface.obtenerPermisosTiempo(tokenAcceso, tokenRefrescado);
 
         mostrarPermisosTiempo.enqueue(new Callback<List<ExtensionPermisoTiempoEntitie>>() {
             @Override
             public void onResponse(Call<List<ExtensionPermisoTiempoEntitie>> call, Response<List<ExtensionPermisoTiempoEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     listaPermisoTiempoInfoBinding.tblTablaContenidoInfoPermisosTiempoLista.removeAllViews();
                     listaPermisoTiempoInfoBinding.tbrPrimeraFilaContenidoInfoPermisosTiempoLista.setVisibility(GONE);
                     listaPermisoTiempoInfoBinding.btnSeleccionDatoInfoPermisosTiempoLista.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionPermisoTiempoEntitie>() {
                         @Override
@@ -318,7 +350,10 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         listaPermisoTiempoInfoBinding.tblTablaContenidoInfoPermisosTiempoLista.removeAllViews();
 
@@ -355,7 +390,6 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionPermisoTiempoEntitie permisoTiempoEntitie = listaActualizada.get(i);
                             String Nombre = permisoTiempoEntitie.getNombre().trim();
@@ -463,7 +497,6 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                             campoFechaFinalizacion.setTextColor(Color.BLACK);
                             campoFechaFinalizacion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -518,7 +551,6 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionPermisoTiempoEntitie permisoTiempoEntitie = datosOrdenados.get(i);
                             String Nombre = permisoTiempoEntitie.getNombre().trim();
@@ -626,7 +658,6 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                             campoFechaFinalizacion.setTextColor(Color.BLACK);
                             campoFechaFinalizacion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -648,10 +679,13 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
 
                 } else {
                     try {
+                        /* Esto permite leer el error del Body, de modo -
+                         * que sirva en el debug. */
                         String error = response.errorBody().string();
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            ReportePermisoTiempoFragment.reporteTiempo_PermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
@@ -679,7 +713,15 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
 
+                        /* Este sirve solo para el logcat:
+                         * System.out.println(error); */
                     } catch (Exception error) {
+                        /* El printStackTrace(), sirve para aspectos de depuración.
+                         * Esto debido a que ayuda a entender donde y porque ocurrio -
+                         * un error durante la ejecución del proyecto. En este caso -
+                         * las excepciones respectivamente.
+                         *
+                         * error.printStackTrace(); */
                         listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.setVisibility(GONE);
                         listaPermisoTiempoInfoBinding.txtTituloInfoPermisoTiempoLista.setVisibility(GONE);
 
@@ -710,6 +752,8 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<List<ExtensionPermisoTiempoEntitie>> call, Throwable t) {
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(ReportePermisoTiempoInfoActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 listaPermisoTiempoInfoBinding.svBuscarInfoPermisoTiempoLista.setVisibility(GONE);
                 listaPermisoTiempoInfoBinding.txtTituloInfoPermisoTiempoLista.setVisibility(GONE);
 
@@ -738,6 +782,8 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -755,13 +801,15 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de generar -
+     * un reporte de tiempo respectivamente. */
     private void VistaConfirmarRegistroGenerar() {
         try {
             Integer cantidadChecks = 0;
             ExtensionPermisoTiempoEntitie datoSeleccionado = null;
 
-            /* En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: -
-             * "Lista_Tabla", el cual contiene la lista con los nuevos datos que el usuario selecciono. */
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los permisos de tiempo, -
+             * para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             for (int i = 0; i < listaPermisoTiempoInfoBinding.tblTablaContenidoInfoPermisosTiempoLista.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) listaPermisoTiempoInfoBinding.tblTablaContenidoInfoPermisosTiempoLista.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -773,15 +821,9 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
                 }
             }
 
-
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteTiempoGenerar = new Intent(ReportePermisoTiempoInfoActivity.this, ReportePermisoTiempoGenerarActivity.class);
 
-                /* Luego de eso, simplemente se llevaria la nueva lista a: ReporteUsuarioGenerarActivity, para que el usuario, -
-                 * pueda ver los nuevos datos.
-                 *
-                 * Además, también se manda un true en su autorización para que así en: ReporteUsuarioGenerarActivity, pueda -
-                 * realizar el procedimiento que corresponde para mostrar la nueva lista. */
                 intentReporteTiempoGenerar.putParcelableArrayListExtra("Tabla_ReportesTiempo_Guardado", Lista_Tabla);
 
                 ReportePermisoTiempoGenerarActivity.AutorizacionTiempo = true;
@@ -832,13 +874,13 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de editar -
+     * un reporte de tiempo respectivamente. */
     private void VistaConfirmarRegistroEditar() {
         try {
             Integer cantidadChecks = 0;
             ExtensionPermisoTiempoEntitie datoSeleccionado = null;
 
-            /* En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: -
-             * "Lista_Tabla", el cual contiene la lista con los nuevos datos que el usuario selecciono. */
             for (int i = 0; i < listaPermisoTiempoInfoBinding.tblTablaContenidoInfoPermisosTiempoLista.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) listaPermisoTiempoInfoBinding.tblTablaContenidoInfoPermisosTiempoLista.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -854,11 +896,6 @@ public class ReportePermisoTiempoInfoActivity extends AppCompatActivity {
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteTiempoEditar = new Intent(ReportePermisoTiempoInfoActivity.this, ReportePermisoTiempoEditarActivity.class);
 
-                /* Luego de eso, simplemente se llevaria la nueva lista a: ReporteUsuarioGenerarActivity, para que el usuario, -
-                 * pueda ver los nuevos datos.
-                 *
-                 * Además, también se manda un true en su autorización para que así en: ReporteUsuarioGenerarActivity, pueda -
-                 * realizar el procedimiento que corresponde para mostrar la nueva lista. */
                 intentReporteTiempoEditar.putParcelableArrayListExtra("ListaDatos_DocumentoPDF_Seleccionado", Lista_Tabla);
 
                 ReportePermisoTiempoEditarActivity.AutorizacionTiempoEditar = true;

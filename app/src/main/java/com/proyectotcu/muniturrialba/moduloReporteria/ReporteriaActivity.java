@@ -33,10 +33,15 @@ import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
+
 public class ReporteriaActivity extends AppCompatActivity {
 
+    //Variable para usar el ViewBinding de esta clase.
     private ActivityReporteriaBinding reporteriaBinding;
+
+    //Variable global para esta clase.
     public static Boolean mensajeReporteria = false;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,18 +56,17 @@ public class ReporteriaActivity extends AppCompatActivity {
         });
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            SharedPreferences archivoXML = this.getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener el token de acceso, esto porque se va a necesitar -
+             * más adelante. Asimismo, el token de acceso se utilizaria para obtener toda la información -
+             * que trae del usuario(a), como son: el rol y los permisos de autorización respectivamente. */
+            SharedPreferences archivoXML = this.getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
             Integer campoRol = Integer.parseInt(json.optString("rol"));
@@ -71,15 +75,35 @@ public class ReporteriaActivity extends AppCompatActivity {
             Boolean campoPermisoActualizar = Boolean.parseBoolean(json.optString("permiso_Actualizar"));
             Boolean campoPermisoEliminar = Boolean.parseBoolean(json.optString("permiso_Eliminar"));
 
+
             Menu itemsMenu = reporteriaBinding.btnVBarraNavegacionReporteria.getMenu();
             itemsMenu.findItem(R.id.itm_Reportes_Mensaje).setVisible(false);
 
 
-            //Moderador o administrador.
+            /* Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Moderador" o -
+             * "Administrador". */
             if (campoRol == 1 || campoRol == 2) {
                 Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar);
 
                 if (respuestaPermisos == 5) {
+                    /* Sirve para llamar el fragmento de reporte de usuario, salarios y el de reporte de tiempo, siempre y -
+                     * cuando el usuario(a) presione el botón respectivo. Además de que se coloca antes el fragmento de -
+                     * reporte usuario de forma predeterminada, de ahi el porque se puso el comando: -
+                     * "Fragmentos(new ReporteUsuarioFragment());" respectivamente.
+                     *
+                     * Además, en cada una de estas validaciones también se captura el documento PDF, el id del documento y -
+                     * la lista de los datos que fueron utilizados para ese reporte en PDF, de forma que, cuando se dirigan -
+                     * a sus respectivas clases, se puedan mostrar sin muchos problemas.
+                     *
+                     * NOTA: A diferencia de la validación del reporte de salarios y el de tiempo en donde se valida si el -
+                     * documento PDF y la lista son distintos a nulos. En la sección del reporte de usuarios no se coloca -
+                     * dicha validación, esto porque al no enviar en el intent de regreso la etiqueta: "Usuarios", entonces -
+                     * se dirige a la seccion donde se muestra precisamente esa clase, de forma que así se evita el posible -
+                     * error que puede surgir por tener las variables: "documentoPDF" y "listaDocumentoPDF" vacias o en nulo.
+                     *
+                     * Eso si, cable aclarar que la etiqueta: "Usuarios" si se utiliza, pero esta es cuando ya esta creado -
+                     * el documento PDF, el id del documento y la lista, ya que en ese momento no daria el error por tener -
+                     * las variables: "documentoPDF" y "listaDocumentoPDF" vacias o en nulo respectivamente. */
                     Intent seccionRecorrida = getIntent();
                     String seccionMostrar = seccionRecorrida.getStringExtra("Seccion_A_Mostrar");
 
@@ -105,8 +129,7 @@ public class ReporteriaActivity extends AppCompatActivity {
 
                         String documentoPDF = seccionRecorrida.getStringExtra("Documento_PDF");
                         String idDocumento = seccionRecorrida.getStringExtra("idDocumento");
-                        ArrayList<ExtensionSalarioEntitie> listaDocumentoPDF =
-                                seccionRecorrida.getParcelableArrayListExtra("DocumentoPDF_Y_ListaDatos");
+                        ArrayList<ExtensionSalarioEntitie> listaDocumentoPDF = seccionRecorrida.getParcelableArrayListExtra("DocumentoPDF_Y_ListaDatos");
 
                         if(documentoPDF == null && listaDocumentoPDF == null) {
                             Fragmentos(reporteSalarioFragment);
@@ -128,8 +151,7 @@ public class ReporteriaActivity extends AppCompatActivity {
 
                         String documentoPDF = seccionRecorrida.getStringExtra("Documento_PDF");
                         String idDocumento = seccionRecorrida.getStringExtra("idDocumento");
-                        ArrayList<ExtensionPermisoTiempoEntitie> listaDocumentoPDF =
-                                seccionRecorrida.getParcelableArrayListExtra("DocumentoPDF_Y_ListaDatos");
+                        ArrayList<ExtensionPermisoTiempoEntitie> listaDocumentoPDF = seccionRecorrida.getParcelableArrayListExtra("DocumentoPDF_Y_ListaDatos");
 
                         if(documentoPDF == null && listaDocumentoPDF == null) {
                             Fragmentos(reportePermisoTiempoFragment);
@@ -149,7 +171,6 @@ public class ReporteriaActivity extends AppCompatActivity {
                     } else {
                         Fragmentos(new ReporteUsuarioFragment());
                     }
-
 
                     reporteriaBinding.btnVBarraNavegacionReporteria.setOnItemSelectedListener(menuItem -> {
                         int idItem = menuItem.getItemId();
@@ -198,24 +219,22 @@ public class ReporteriaActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
                 Intent intentMenuPrincipal = new Intent(ReporteriaActivity.this, MenuPrincipalActivity.class);
 
-                //Le indica que ejecute el hipervinculo.
                 startActivity(intentMenuPrincipal);
 
-                /* Sirve para evitar que el usuario se regrese después.
-                 * Esto por temas de buenas prácticas. */
                 finish();
             }
         });
     }
 
 
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
     private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar) {
 
         if(Leer == false && Crear == false && Actualizar == false && Eliminar == false) {
@@ -278,11 +297,15 @@ public class ReporteriaActivity extends AppCompatActivity {
         }
 
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
 
+    /* Este metodo sirve para poder enviar el usuario(a) hacia a las -
+     * diferentes opciones de la barra de navegación de la aplicación -
+     * móvil. Básicamente es lo equivalente a usar los intents en una -
+     * actividad, solo que aqui son fragmentos. */
     private void Fragmentos(Fragment fragmentoSeleccionado){
         FragmentManager fragmentManager = getSupportFragmentManager();
         FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();

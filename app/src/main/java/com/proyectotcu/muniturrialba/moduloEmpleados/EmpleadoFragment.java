@@ -4,7 +4,6 @@ import static android.view.View.GONE;
 import static android.view.View.TEXT_ALIGNMENT_VIEW_START;
 import static android.view.View.VISIBLE;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -13,6 +12,7 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 
 import androidx.fragment.app.Fragment;
@@ -52,15 +52,11 @@ import retrofit2.Response;
 public class EmpleadoFragment extends Fragment {
 
     //Variables globales para esta clase.
-    TextView txtNombre, txtApellidos, txtEdad, txtCedula, txtTelefono, txtCorreo_Electronico,
-             txtContraseña, txtNombreRol, txtFechaCreacion, txtDepartamento, txtActivo, campoNombre,
-             campoApellidos, campoEdad, campoCedula, campoTelefono, campoCorreo_Electronico, campoContraseña,
-             campoNombreRol, campoFechaCreacion, campoDepartamento, campoActivo, txtMensaje;
-
-    Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, TamañoLetraContenido,
-            margenContenido, margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido,
-            paddingEndContenido;
-
+    TextView txtNombre, txtApellidos, txtEdad, txtCedula, txtTelefono, txtCorreo_Electronico, txtContraseña, txtNombreRol,
+             txtFechaCreacion, txtDepartamento, txtActivo, campoNombre, campoApellidos, campoEdad, campoCedula, campoTelefono,
+             campoCorreo_Electronico, campoContraseña, campoNombreRol, campoFechaCreacion, campoDepartamento, campoActivo, txtMensaje;
+    Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, TamañoLetraContenido, margenContenido, margenCheckBox,
+            margenTop, paddingTopContenido, paddingStartContenido, paddingEndContenido;
 
     Button botonCrear, botonActualizar, botonEliminar, botonPermisos;
     TableRow tbrInfoFila, tbrPrimeraFila, nuevaFila;
@@ -75,11 +71,11 @@ public class EmpleadoFragment extends Fragment {
     List<ExtensionEmpleadoUsuarioEntitie> datosOrdenados;
 
     public static Boolean mensajeEmpleados = false;
+    public static Boolean empleadosPermitirTokenRefrescado = false;
 
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+    //Interfaz que contiene los métodos de la entidad empleado.
     EmpleadoInterface empleadoInterface;
-
 
 
     @Override
@@ -120,50 +116,28 @@ public class EmpleadoFragment extends Fragment {
         txtMensaje.setVisibility(GONE);
 
         try {
-            /* Luego, lo segundo seria acceder al archivo XML que tiene como nombre: -
-             * "Archivo_Autenticacion", esto de forma privada. Y, si sucede que no -
-             * esta creado, entonces el sistema lo crearia automaticamente. */
-            SharedPreferences archivoXML = getActivity().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el rol y los permisos de -
+             * autorización respectivamente. */
+            SharedPreferences archivoXML = getActivity().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            /* Después, lo tercero seria obtener un texto llamado: "JWT_token", el cual esta dentro -
-             * del archivo que tiene como nombre: "Archivo_Autenticacion". Esto porque en dicho texto -
-             * esta guardado el token que el usuario recibio por parte del API.
-             *
-             * Ahora, si resulta que en dicho texto no hay nada, entonces mandaria como respuesta un -
-             * nulo respectivamente. */
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            /* Aqui lo que se esta haciendo es crear una lista con todas las partes -
-             * separadas que contiene el token recibido por parte del API. Esto por -
-             * medio del comando: "split("\\.")", el cual nos ayuda a separar dicho -
-             * token por los puntos que contiene, de ahi el \\., ya que es una expre-
-             * sión regular que nos permite realizar esa acción respectivamente. */
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            /* Aqui lo que se esta haciendo es decodificar la parte que contiene los -
-             * claims del token, esto porque se necesita saber principalmente el rol -
-             * y los permisos de dicho usuario. */
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
-            /* Aqui lo que se esta haciendo crear un objeto de tipo JSON -
-             * para poder almacenar correctamente los datos que fueron gu -
-             * ardados en la variable: "cuerpoToken". Esto porque el token -
-             * en si, esta en un formato JSON respectivamente. */
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
-            /* Después de crear ese objeto, entonces lo que se haria es -
-             * guardar el rol y los permisos del usuario que inicio sesión en el campo respectivo, de modo que así se -
-             * puedan utilizar para validar cuales opciones puede acceder -
-             * y también para verificar si dicho usuario tiene la autorización -
-             * necesaria respectivamente. */
             Integer campoRol = Integer.parseInt(json.optString("rol"));
             Boolean campoPermisoLeer = Boolean.parseBoolean(json.optString("permiso_Leer"));
             Boolean campoPermisoCrear = Boolean.parseBoolean(json.optString("permiso_Crear"));
             Boolean campoPermisoActualizar = Boolean.parseBoolean(json.optString("permiso_Actualizar"));
             Boolean campoPermisoEliminar = Boolean.parseBoolean(json.optString("permiso_Eliminar"));
 
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                buscadorEmpleados.setTooltipText("Sirve para buscar el nombre de un empleado(a) respectivamente. ");
+            }
 
             buscadorEmpleados.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
                 @Override
@@ -173,7 +147,7 @@ public class EmpleadoFragment extends Fragment {
 
                 @Override
                 public boolean onQueryTextSubmit(String query) {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, query);
+                    BuscarEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
                     buscadorEmpleados.clearFocus();
                     return true;
                 }
@@ -182,7 +156,7 @@ public class EmpleadoFragment extends Fragment {
             buscadorEmpleados.setOnCloseListener(new SearchView.OnCloseListener() {
                 @Override
                 public boolean onClose() {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
+                    BuscarEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
                     buscadorEmpleados.clearFocus();
                     buscadorEmpleados.setIconifiedByDefault(true);
                     return false;
@@ -190,16 +164,15 @@ public class EmpleadoFragment extends Fragment {
             });
 
 
-            /* Aqui lo que se esta haciendo es validar si el usuario tiene el rol: "Moderador" -
-             * o "Administrador". Y si no, entonces no lo dejaria acceder a las opciones del -
-             * perfil. */
+            //Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Moderador".
             if (campoRol == 1) {
-                Integer respuestaPermisos = ValidarPermisosAdmin(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoRol);
+                Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoRol);
 
                 if (respuestaPermisos == 5) {
                     botonCrear.setOnClickListener(v -> VistaCrearEmpleados());
                     botonActualizar.setOnClickListener(v -> VistaActualizarEmpleados());
-                    botonEliminar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                    botonEliminar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_eliminar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar este empleado de forma permanentemente?")
                                 .setTitle("Eliminar Empleado(a).");
@@ -207,7 +180,7 @@ public class EmpleadoFragment extends Fragment {
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
-                                EliminarEmpleados(tokenGuardado);
+                                EliminarEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado);
                             }
                         });
 
@@ -221,21 +194,23 @@ public class EmpleadoFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
                     });
-                    botonPermisos.setOnClickListener(v -> VistaPermisosUsuariosEmpleados());
 
-                    MostrarEmpleados(tokenGuardado,  null, false);
+                    botonPermisos.setOnClickListener(v -> VistaPermisosAutorizacion());
+
+                    MostrarEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado,  null, false);
                 }
             }
 
 
-
+            //Aqui se valida si el usuario(a) tiene el rol: "Administrador".
             if (campoRol == 2) {
-                Integer respuestaPermisos = ValidarPermisosAdmin(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoRol);
+                Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoRol);
 
                 if (respuestaPermisos == 5) {
                     botonCrear.setOnClickListener(v -> VistaCrearEmpleados());
                     botonActualizar.setOnClickListener(v -> VistaActualizarEmpleados());
-                    botonEliminar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                    botonEliminar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_eliminar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar este empleado de forma permanentemente?")
                                 .setTitle("Eliminar Empleado(a).");
@@ -243,7 +218,7 @@ public class EmpleadoFragment extends Fragment {
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
-                                EliminarEmpleados(tokenGuardado);
+                                EliminarEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado);
                             }
                         });
 
@@ -258,7 +233,7 @@ public class EmpleadoFragment extends Fragment {
                         ejecutarMensaje.show();
                     });
 
-                    MostrarEmpleados(tokenGuardado,  null, false);
+                    MostrarEmpleados(tokenAccesoGuardado, tokenRefrescadoGuardado,  null, false);
                 }
             }
 
@@ -277,10 +252,6 @@ public class EmpleadoFragment extends Fragment {
 
             logitoEmpleados.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -299,12 +270,14 @@ public class EmpleadoFragment extends Fragment {
     }
 
 
-    private Integer ValidarPermisosAdmin(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Integer Rol) {
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
+    private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Integer Rol) {
         ArrayList<String> listaMensaje = new ArrayList<String>();
         String mensajeProveniente = "";
 
         switch (Rol) {
-            //Moderador:
+            //Aqui se valida si el usuario(a) tiene el rol: "Moderador".
             case 1:
                 if(Leer == false && Crear == false && Actualizar == false && Eliminar == false) {
                     buscadorEmpleados.setVisibility(View.GONE);
@@ -321,10 +294,6 @@ public class EmpleadoFragment extends Fragment {
 
                     logitoEmpleados.setImageResource(R.drawable.icono_contenido_no_disponible);
                     txtMensaje.setText(getString(R.string.AutorizacionDenegada));
-                    /* NOTA: El "getString(R.string.AutorizacionDenegada)", lo que hace es -
-                     * traer un mensaje que se coloco en: "strings.xml" para que el textview: -
-                     * "txtMensaje" pueda colocarlo en la pantalla del fragmento (osea en el -
-                     * fragment_perfil.xml), esto porque es una forma dinamica de hacerlo. */
 
                     if(mensajeEmpleados != true) {
                         AlertDialog.Builder construirAlertaAutorizacion = new AlertDialog.Builder(getActivity());
@@ -416,7 +385,7 @@ public class EmpleadoFragment extends Fragment {
 
                 break;
 
-            //Administrador:
+            //Aqui se valida si el usuario(a) tiene el rol: "Administrador".
             case 2:
                 botonPermisos.setVisibility(GONE);
 
@@ -434,10 +403,6 @@ public class EmpleadoFragment extends Fragment {
 
                     logitoEmpleados.setImageResource(R.drawable.icono_contenido_no_disponible);
                     txtMensaje.setText(getString(R.string.AutorizacionDenegada));
-                    /* NOTA: El "getString(R.string.AutorizacionDenegada)", lo que hace es -
-                     * traer un mensaje que se coloco en: "strings.xml" para que el textview: -
-                     * "txtMensaje" pueda colocarlo en la pantalla del fragmento (osea en el -
-                     * fragment_perfil.xml), esto porque es una forma dinamica de hacerlo. */
 
                     if(mensajeEmpleados != true) {
                         AlertDialog.Builder construirAlertaAutorizacion = new AlertDialog.Builder(getActivity());
@@ -527,23 +492,27 @@ public class EmpleadoFragment extends Fragment {
         }
 
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionEmpleadoUsuarioEntitie> listaDatos, String textoIngresado) {
+
+    /* Metodo que sirve para buscar los empleados(as) dentro de la aplicación -
+     * móvil respectivamente. */
+    private void BuscarEmpleados(String tokenAcceso, String tokenRefrescado, List<ExtensionEmpleadoUsuarioEntitie> listaDatos,
+                                 String textoIngresado) {
         try {
             List<ExtensionEmpleadoUsuarioEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarEmpleados(tokenUsuario, datosFiltrados, false);
+                MostrarEmpleados(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionEmpleadoUsuarioEntitie empleadoEntitie : listaDatos) {
                     String nombreEmpleado = empleadoEntitie.getNombre_Empleado().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(empleadoEntitie);
                     }
                 }
@@ -561,10 +530,10 @@ public class EmpleadoFragment extends Fragment {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarEmpleados(tokenUsuario, datosFiltrados, false);
+                    MostrarEmpleados(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarEmpleados(tokenUsuario, datosFiltrados, true);
+                    MostrarEmpleados(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -589,7 +558,6 @@ public class EmpleadoFragment extends Fragment {
             construirAlerta.setMessage("Pero no es posible visualizar la información del empleado(a) en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
                     .setTitle("¡Lo sentimos!");
 
-
             construirAlerta.setNeutralButton("Ok.", new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {}});
@@ -600,42 +568,37 @@ public class EmpleadoFragment extends Fragment {
     }
 
 
-    private void MostrarEmpleados(String tokenUsuario, List<ExtensionEmpleadoUsuarioEntitie> listaActualizada, Boolean autorizacion) {
-        /* Aquí se llama la conexión del API. Además de indicarle -
-         * también que en este fragmento (y clase) se esta pidiendo -
-         * esa conexión del API como tal, de ahí el porque se esta -
-         * pasando lo que tiene la variable: "nombreActividad".
-         *
-         * NOTA: Se uso un getActivity() en la variable: "nombreActividad" -
-         * porque es la manera en la cual se puede saber cual es la actividad -
-         * que esta haciendo uso de los fragmentos (que este caso es el menu -
-         * principal), haciendo que la aplicacion puede saber donde se esta -
-         * haciendo el llamado. Osea una instancia de la clase. */
-        Activity nombreActividad = getActivity();
-        empleadoInterface = ConexionAPI.Conexion_API_Empleado(nombreActividad);
+    /* Metodo que sirve para mostrar todos los empleados(as) dentro de la aplicación -
+     * móvil respectivamente. */
+    private void MostrarEmpleados(String tokenAcceso, String tokenRefrescado, List<ExtensionEmpleadoUsuarioEntitie> listaActualizada,
+                                  Boolean autorizacion) {
 
-        /* Después de eso simplemente se hace la petición con el metodo respectivo, para -
-         * así poder enviar el correo y el token para que el API lo pueda recibir y obtener -
-         * los datos del usuario. Esto por medio de la interfaz respectiva. */
-        Call<List<ExtensionEmpleadoUsuarioEntitie>> mostrarEmpleados = empleadoInterface.obtenerEmpleados(tokenUsuario);
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(empleadosPermitirTokenRefrescado == false) {
+            empleadoInterface = ConexionAPI.Conexion_API_Empleado(getActivity(), false);
 
-        /* Aqui es cuando notamos si se pudo realizar o no el proceso, en este caso -
-         * el metodo GET.
-         *
-         * Básicamente, con esto podemos ejecutar la petición anterior y además, también -
-         * podemos saber la posible respuesta que pudo brindar el API como tal. */
+        } else {
+            empleadoInterface = ConexionAPI.Conexion_API_Empleado(getActivity(), true);
+        }
+
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * empleados(as) desde el API. */
+        Call<List<ExtensionEmpleadoUsuarioEntitie>> mostrarEmpleados = empleadoInterface.obtenerEmpleados(tokenAcceso, tokenRefrescado);
+
         mostrarEmpleados.enqueue(new Callback<List<ExtensionEmpleadoUsuarioEntitie>>() {
-
-            /* Aqui es para saber si hubo una respuesta por parte del API. */
             @Override
             public void onResponse(Call<List<ExtensionEmpleadoUsuarioEntitie>> call, Response<List<ExtensionEmpleadoUsuarioEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     tblTablaEmpleados.removeAllViews();
                     tbrPrimeraFila.setVisibility(GONE);
                     botonSeleccion.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionEmpleadoUsuarioEntitie>() {
                         @Override
@@ -645,6 +608,10 @@ public class EmpleadoFragment extends Fragment {
                     });
 
 
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         tblTablaEmpleados.removeAllViews();
 
@@ -685,13 +652,12 @@ public class EmpleadoFragment extends Fragment {
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
 
-
                             ExtensionEmpleadoUsuarioEntitie empleados = listaActualizada.get(i);
                             String Nombre  = empleados.getNombre_Empleado().trim();
                             String Apellidos = empleados.getApellido1_Empleado().trim() + " " + empleados.getApellido2_Empleado().trim();
                             Integer Edad = empleados.getEdad_Empleado();
                             String Cedula = empleados.getCedula_Empleado().trim();
-                            String Telefono = empleados.getTelefono_Empleado().trim();
+                            String Telefono = empleados.getTelefono_Empleado();
                             String Correo_Electronico = empleados.getCorreo_Electronico_Empleado().trim();
                             String Contraseña = empleados.getContraseña_Empleado().trim();
                             String Nombre_Rol = empleados.getNombre_Rol().trim();
@@ -751,7 +717,12 @@ public class EmpleadoFragment extends Fragment {
                             campoCedula.setTextColor(Color.BLACK);
                             campoCedula.setTextSize(TamañoLetraContenido);
 
-                            campoTelefono.setText(Telefono);
+                            if(!Telefono.isEmpty()) {
+                                campoTelefono.setText(Telefono.trim());
+
+                            } else {
+                                campoTelefono.setText("No fue especificado por el momento.");
+                            }
                             campoTelefono.setWidth(LargoContenido);
                             campoTelefono.setHeight(AnchoContenido);
                             campoTelefono.setLayoutParams(parametrosContenido);
@@ -889,13 +860,12 @@ public class EmpleadoFragment extends Fragment {
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
 
-
                             ExtensionEmpleadoUsuarioEntitie empleados = datosOrdenados.get(i);
                             String Nombre  = empleados.getNombre_Empleado().trim();
                             String Apellidos = empleados.getApellido1_Empleado().trim() + " " + empleados.getApellido2_Empleado().trim();
                             Integer Edad = empleados.getEdad_Empleado();
                             String Cedula = empleados.getCedula_Empleado().trim();
-                            String Telefono = empleados.getTelefono_Empleado().trim();
+                            String Telefono = empleados.getTelefono_Empleado();
                             String Correo_Electronico = empleados.getCorreo_Electronico_Empleado().trim();
                             String Contraseña = empleados.getContraseña_Empleado().trim();
                             String Nombre_Rol = empleados.getNombre_Rol().trim();
@@ -955,7 +925,12 @@ public class EmpleadoFragment extends Fragment {
                             campoCedula.setTextColor(Color.BLACK);
                             campoCedula.setTextSize(TamañoLetraContenido);
 
-                            campoTelefono.setText(Telefono);
+                            if(!Telefono.isEmpty()) {
+                                campoTelefono.setText(Telefono.trim());
+
+                            } else {
+                                campoTelefono.setText("No fue especificado por el momento.");
+                            }
                             campoTelefono.setWidth(LargoContenido);
                             campoTelefono.setHeight(AnchoContenido);
                             campoTelefono.setLayoutParams(parametrosContenido);
@@ -1062,12 +1037,10 @@ public class EmpleadoFragment extends Fragment {
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            empleadosPermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
-                        /* Aqui lo que se hace es ocultar los botones de crear, actualizar, -
-                         * eliminar y seleccionar un registro de FAQ. Y luego se coloca el -
-                         * logo de contenido por defecto. Esto por temas de buenas prácticas. */
                         buscadorEmpleados.setVisibility(View.GONE);
                         botonCrear.setVisibility(View.GONE);
                         botonActualizar.setVisibility(View.GONE);
@@ -1083,7 +1056,6 @@ public class EmpleadoFragment extends Fragment {
                         logitoEmpleados.setImageResource(R.drawable.icono_contenido_no_disponible);
                         txtMensaje.setText(getString(R.string.ErrorFragment));
 
-                        /* Esto es para imprimir los mensajes de error. */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero en este momento no es posible ver la información de los empleados(as) debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -1105,10 +1077,6 @@ public class EmpleadoFragment extends Fragment {
                          * las excepciones respectivamente.
                          *
                          * error.printStackTrace(); */
-
-                        /* Aqui lo que se hace es ocultar los botones de crear, actualizar, -
-                         * eliminar y seleccionar un registro de FAQ. Y luego se coloca el -
-                         * logo de contenido por defecto. Esto por temas de buenas prácticas. */
                         buscadorEmpleados.setVisibility(View.GONE);
                         botonCrear.setVisibility(View.GONE);
                         botonActualizar.setVisibility(View.GONE);
@@ -1139,21 +1107,11 @@ public class EmpleadoFragment extends Fragment {
                 }
             }
 
-            /* Aqui es para saber si hubo un fallo en dar la respuesta -
-             * por parte del API. */
+
             @Override
             public void onFailure(Call<List<ExtensionEmpleadoUsuarioEntitie>> call, Throwable t) {
-                /* Sirve para imprimir el mensaje que se recibio anteriormente, -
-                 * y también para ver en que fallo en el API.
-                 *
-                 * NOTA: Este comando es para ver que fallo, el usuario no lo debe -
-                 * ver:
-                 * Toast.makeText(getActivity(), t.getLocalizedMessage(),
-                 * Toast.LENGTH_SHORT).show(); */
-
-                /* Aqui lo que se hace es ocultar los botones de crear, actualizar, -
-                 * eliminar y seleccionar un registro de FAQ. Y luego se coloca el -
-                 * logo de contenido por defecto. Esto por temas de buenas prácticas. */
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 buscadorEmpleados.setVisibility(View.GONE);
                 botonCrear.setVisibility(View.GONE);
                 botonActualizar.setVisibility(View.GONE);
@@ -1184,6 +1142,9 @@ public class EmpleadoFragment extends Fragment {
         });
     }
 
+
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -1200,8 +1161,10 @@ public class EmpleadoFragment extends Fragment {
         return resultado;
     }
 
+
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de crear -
+     * un empleado(a) respectivamente. */
     private void VistaCrearEmpleados() {
-        //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
         Intent intentCrearEmpleado = new Intent(getActivity(), EmpleadoCrearActivity.class);
 
         startActivity(intentCrearEmpleado);
@@ -1209,11 +1172,16 @@ public class EmpleadoFragment extends Fragment {
         getActivity().finish();
     }
 
+
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de actualizar -
+     * un empleado(a) respectivamente. */
     private void VistaActualizarEmpleados() {
         try {
             Integer cantidadChecks = 0;
             ExtensionEmpleadoUsuarioEntitie datoSeleccionado = null;
 
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los empleados(as), -
+             * para buscar aquel dato que fue seleccionado por el usuario(a). */
             for(int i = 0; i < tblTablaEmpleados.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) tblTablaEmpleados.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -1225,7 +1193,7 @@ public class EmpleadoFragment extends Fragment {
                 }
             }
 
-
+            //Aqui valida si realmente el usuario(a) selecciono un solo empleado(a).
             if(cantidadChecks == 1 && datoSeleccionado != null) {
                 String Nombre = datoSeleccionado.getNombre_Empleado().trim();
                 String primerApellido = datoSeleccionado.getApellido1_Empleado().trim();
@@ -1243,22 +1211,19 @@ public class EmpleadoFragment extends Fragment {
                 Boolean Activo = datoSeleccionado.getActivo();
 
 
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
                 Intent intentActualizarEmpleado = new Intent(getActivity(), EmpleadoActualizarActivity.class);
-
-                /* Aquí lo que se esta haciendo es mandar el correo del usuario, -
-                 * esto porque más adelante se necesitara para el inicio de sesión -
-                 * respectivamente.*/
-
                 intentActualizarEmpleado.putExtra("Nombre", Nombre);
                 intentActualizarEmpleado.putExtra("Apellido1", primerApellido);
                 intentActualizarEmpleado.putExtra("Apellido2", segundoApellido);
+
                 intentActualizarEmpleado.putExtra("Edad", Edad);
                 intentActualizarEmpleado.putExtra("Cedula", Cedula);
                 intentActualizarEmpleado.putExtra("Telefono", Telefono);
+
                 intentActualizarEmpleado.putExtra("Correo", Correo_Electronico);
                 intentActualizarEmpleado.putExtra("Contraseña", Contraseña);
                 intentActualizarEmpleado.putExtra("Rol", Nombre_Rol);
+
                 intentActualizarEmpleado.putExtra("Departamento", Departamento);
                 intentActualizarEmpleado.putExtra("Activo", Activo.toString());
 
@@ -1295,10 +1260,6 @@ public class EmpleadoFragment extends Fragment {
 
             logitoEmpleados.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -1314,7 +1275,9 @@ public class EmpleadoFragment extends Fragment {
         }
     }
 
-    private void EliminarEmpleados(String tokenUsuario) {
+
+    //Metodo que sirve para eliminar un empleado(a) respectivamente.
+    private void EliminarEmpleados(String tokenAcceso, String tokenRefrescado) {
         try {
             Integer cantidadChecks = 0;
             ExtensionEmpleadoUsuarioEntitie datoSeleccionado = null;
@@ -1334,23 +1297,23 @@ public class EmpleadoFragment extends Fragment {
             if(cantidadChecks == 1 && datoSeleccionado != null) {
                 String correoGuardado = datoSeleccionado.getCorreo_Electronico_Empleado().trim();
 
-                Activity nombreActividad = getActivity();
+                if(empleadosPermitirTokenRefrescado == false) {
+                    empleadoInterface = ConexionAPI.Conexion_API_Empleado(getActivity(), false);
 
-                empleadoInterface = ConexionAPI.Conexion_API_Empleado(nombreActividad);
+                } else {
+                    empleadoInterface = ConexionAPI.Conexion_API_Empleado(getActivity(), true);
+                }
 
-                Call<Boolean> eliminarEmpleado = empleadoInterface.eliminarEmpleado(correoGuardado, tokenUsuario);
+                Call<Boolean> eliminarEmpleado = empleadoInterface.eliminarEmpleado(correoGuardado, tokenAcceso, tokenRefrescado);
 
                 eliminarEmpleado.enqueue(new Callback<Boolean>() {
-
-                    /* Aqui es para saber si hubo una respuesta por parte del API. */
                     @Override
                     public void onResponse(Call<Boolean> call, Response<Boolean> response) {
                         if (response.isSuccessful()) {
-                            //Imprime un mensaje indicando que se pudo hacer el registro.
                             Toast.makeText(getActivity(),
                                     "¡El empleado(a) seleccionado(a) ha sido eliminado(a) exitosamente!", Toast.LENGTH_SHORT).show();
 
-                            MostrarEmpleados(tokenUsuario,  null, false);
+                            MostrarEmpleados(tokenAcceso, tokenRefrescado,  null, false);
                         } else {
                             try {
                                 /* Esto permite leer el error del Body, de modo -
@@ -1359,10 +1322,10 @@ public class EmpleadoFragment extends Fragment {
                                 int errorRaw = response.raw().code();
 
                                 if(errorRaw == 401) {
+                                    empleadosPermitirTokenRefrescado = true;
                                     error = " Se finalizo la sesión de su cuenta.";
                                 }
 
-                                /* Esto es para imprimir los mensajes de error. */
                                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                                 construirAlerta.setIcon(R.drawable.icono_error);
                                 construirAlerta.setMessage("Pero en este momento no es posible eliminar el registro de este empleado(a) debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -1399,17 +1362,11 @@ public class EmpleadoFragment extends Fragment {
                         }
                     }
 
-                    /* Aqui es para saber si hubo un fallo en dar la respuesta -
-                     * por parte del API. */
+
                     @Override
                     public void onFailure(Call<Boolean> call, Throwable t) {
-                        /* Sirve para imprimir el mensaje que se recibio -
-                         * anteriormente.
-                         *
-                         * NOTA: Este comando es para ver que fallo, el -
-                         * usuario no lo debe ver:
-                         * Toast.makeText(AyudaCrearActivity.this, t.getLocalizedMessage(),
-                         * Toast.LENGTH_SHORT).show(); */
+                        /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                         * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero no es posible eliminar el registro de este empleado(a) en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -1453,10 +1410,6 @@ public class EmpleadoFragment extends Fragment {
 
             logitoEmpleados.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -1472,7 +1425,10 @@ public class EmpleadoFragment extends Fragment {
         }
     }
 
-    private void VistaPermisosUsuariosEmpleados() {
+
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de permisos -
+     * de autorización del empleado(a) respectivamente. */
+    private void VistaPermisosAutorizacion() {
         try {
             Integer cantidadChecks = 0;
             ExtensionEmpleadoUsuarioEntitie datoSeleccionado = null;
@@ -1492,7 +1448,6 @@ public class EmpleadoFragment extends Fragment {
             if(cantidadChecks == 1 && datoSeleccionado != null) {
                 String Correo_Electronico = datoSeleccionado.getCorreo_Electronico_Empleado().trim();
 
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
                 Intent intentPermisos = new Intent(getActivity(), PermisosUsuarioEmpleadoActivity.class);
 
                 intentPermisos.putExtra("Correo", Correo_Electronico);
@@ -1530,10 +1485,6 @@ public class EmpleadoFragment extends Fragment {
 
             logitoEmpleados.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);

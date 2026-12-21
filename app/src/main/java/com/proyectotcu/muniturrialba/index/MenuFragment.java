@@ -58,10 +58,12 @@ public class MenuFragment extends Fragment {
     static Boolean mensajeMenuPrincipal = false;
     static Boolean mensajeNotificaciones = false;
 
-    public static ArrayList<RegistroArchivoEntitie> listaArchivoCompartido = new ArrayList<>();
+    protected static Boolean menuPermitirTokenRefrescado = false;
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+
+    //Interfaz que contiene los métodos de la entidad archivo.
     RegistroArchivoInterface registroArchivoInterface;
+
 
     /* A diferencia de las actividades, al ser esto un fragmento, no se -
      * puede usar el ViewBinding para acceder a los recursos de una forma -
@@ -70,14 +72,6 @@ public class MenuFragment extends Fragment {
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
 
-        /* Lo primero seria obtener el fragmento que esta relacionado -
-         * al menu y también los botones que estan relacionados a los -
-         * modulos de la aplicación móvil respectivamente.
-         *
-         * Además del texto que contiene el mensaje de error o de la -
-         * negación relacionada a la autorización de permisos. Y también de -
-         * ocultar los botones para evitar cualquier situación de que alguien -
-         * logre saltarse la validación de los roles. */
         View view = inflater.inflate(R.layout.fragment_menu, container, false);
         botonEmpleado = view.findViewById(R.id.btn_ControlEmpleado);
         botonReporteria = view.findViewById(R.id.btn_Reporteria);
@@ -95,45 +89,18 @@ public class MenuFragment extends Fragment {
         txtMensaje.setVisibility(View.GONE);
 
         try {
-            /* Luego, lo segundo seria acceder al archivo XML que tiene como nombre: -
-             * "Archivo_Autenticacion", esto de forma privada. Y, si sucede que no -
-             * esta creado, entonces el sistema lo crearia automaticamente. */
-            SharedPreferences archivoXML = getActivity().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el rol y los permisos de -
+             * autorización respectivamente. */
+            SharedPreferences archivoXML = getActivity().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            /* Después, lo tercero seria obtener un texto llamado: "JWT_token", el cual esta dentro -
-             * del archivo que tiene como nombre: "Archivo_Autenticacion". Esto porque en dicho texto -
-             * esta guardado el token que el usuario recibio por parte del API.
-             *
-             * Ahora, si resulta que en dicho texto no hay nada, entonces mandaria como respuesta un -
-             * nulo respectivamente. */
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-
-            /* Aqui lo que se esta haciendo es crear una lista con todas las partes -
-             * separadas que contiene el token recibido por parte del API. Esto por -
-             * medio del comando: "split("\\.")", el cual nos ayuda a separar dicho -
-             * token por los puntos que contiene, de ahi el \\., ya que es una expre-
-             * sión regular que nos permite realizar esa acción respectivamente. */
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            /* Aqui lo que se esta haciendo es decodificar la parte que contiene los -
-             * claims del token, esto porque se necesita saber el rol y los permisos -
-             * de dicho usuario. */
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
-            /* Aqui lo que se esta haciendo crear un objeto de tipo JSON -
-             * para poder almacenar correctamente los datos que fueron gu -
-             * ardados en la variable: "cuerpoToken". Esto porque el token -
-             * en si, esta en un formato JSON respectivamente. */
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
-            /* Después de crear ese objeto, entonces lo que se haria es -
-             * guardar el rol y los permisos del usuario que inicio sesión -
-             * en el campo respectivo, de modo que así se puedan utilizar -
-             * para validar cuales modulos puede acceder y también si tiene -
-             * la autorización necesaria para acceder respectivamente. */
             Integer campoRol = Integer.parseInt(json.optString("rol"));
             Boolean campoPermisoLeer = Boolean.parseBoolean(json.optString("permiso_Leer"));
             Boolean campoPermisoCrear = Boolean.parseBoolean(json.optString("permiso_Crear"));
@@ -145,15 +112,14 @@ public class MenuFragment extends Fragment {
             String campoSegundoApellido = json.optString("segundo_Apellido");
             String campoCorreo = json.optString("correo");
 
-            /* Una vez hecho eso, lo que seguiria seria validar los permisos del usuario -
-             * que ha iniciado sesión. Y, si luego de eso, la respuesta que trae es un 5,-
-             * entonces quiere decir que si esta autorizado para acceder a los módulos corres-
-             * pondientes. */
+
+            /* Una vez hecho eso, lo que seguiria seria validar los permisos del usuario(a) que ha iniciado sesión. -
+             * Y, si luego de eso, la respuesta que trae es un 5, entonces quiere decir que si esta autorizado(a) -
+             * para acceder a los módulos correspondientes. */
             Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar);
             if (respuestaPermisos == 5) {
-                /* Aqui lo que se esta haciendo es validar si el usuario tiene -
-                 * el rol: "Moderador". Y si no, entonces no lo dejaria acceder -
-                 * a los modulos respectivos. */
+
+                //Aqui se valida si el usuario(a) tiene el rol: "Moderador".
                 if (campoRol == 1) {
                     botonEmpleado.setVisibility(View.VISIBLE);
                     botonReporteria.setVisibility(View.VISIBLE);
@@ -163,12 +129,11 @@ public class MenuFragment extends Fragment {
                     botonReporteria.setOnClickListener(v -> VistaReporteria());
                     botonAdministracionArchivos.setOnClickListener(v -> VistaAdministracionArchivos());
 
-                    NotificacionArchivo(tokenGuardado, campoNombre, campoPrimerApellido, campoSegundoApellido, campoCorreo);
+                    NotificacionArchivo(tokenAccesoGuardado, tokenRefrescadoGuardado, campoNombre,
+                            campoPrimerApellido, campoSegundoApellido, campoCorreo);
                 }
 
-                /* Aqui lo que se esta haciendo es validar si el usuario tiene -
-                 * el rol: "Administrador". Y si no, entonces no lo dejaria acceder -
-                 * a los modulos respectivos. */
+                //Aqui se valida si el usuario(a) tiene el rol: "Administrador".
                 if (campoRol == 2) {
                     botonEmpleado.setVisibility(View.VISIBLE);
                     botonReporteria.setVisibility(View.VISIBLE);
@@ -178,12 +143,11 @@ public class MenuFragment extends Fragment {
                     botonReporteria.setOnClickListener(v -> VistaReporteria());
                     botonAdministracionArchivos.setOnClickListener(v -> VistaAdministracionArchivos());
 
-                    NotificacionArchivo(tokenGuardado, campoNombre, campoPrimerApellido, campoSegundoApellido, campoCorreo);
+                    NotificacionArchivo(tokenAccesoGuardado, tokenRefrescadoGuardado, campoNombre,
+                            campoPrimerApellido, campoSegundoApellido, campoCorreo);
                 }
 
-                /* Aqui lo que se esta haciendo es validar si el usuario tiene -
-                 * el rol: "Empleado". Y si no, entonces no lo dejaria acceder -
-                 * a los modulos respectivos. */
+                //Aqui se valida si el usuario(a) tiene el rol: "Empleado".
                 if (campoRol == 3) {
                     botonEmpleado.setVisibility(View.VISIBLE);
                     botonReporteria.setVisibility(View.GONE);
@@ -192,19 +156,12 @@ public class MenuFragment extends Fragment {
                     botonEmpleado.setOnClickListener(v -> VistaEmpleados());
                     botonAdministracionArchivos.setOnClickListener(v -> VistaAdministracionArchivos());
 
-                    NotificacionArchivo(tokenGuardado, campoNombre, campoPrimerApellido, campoSegundoApellido, campoCorreo);
+                    NotificacionArchivo(tokenAccesoGuardado, tokenRefrescadoGuardado, campoNombre,
+                            campoPrimerApellido, campoSegundoApellido, campoCorreo);
                 }
             }
 
         } catch (Exception error) {
-            /* Sirve para imprimir el mensaje que se recibio anteriormente.
-             *
-             * NOTA: Este comando es para ver que fallo, el usuario no lo debe ver:
-             * Toast.makeText(getActivity(), error.toString(), Toast.LENGTH_LONG).show(); */
-
-            /* Aqui lo que se hace es ocultar todos los modulos y se enviaria un mensaje -
-             * de error, esto por si llegara a suceder algún imprevisto o algún error en -
-             * el API (o la base de datos) respectivamente. */
             botonEmpleado.setVisibility(View.GONE);
             botonReporteria.setVisibility(View.GONE);
             botonAdministracionArchivos.setVisibility(View.GONE);
@@ -215,10 +172,6 @@ public class MenuFragment extends Fragment {
 
             logitoMenu.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_menu.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -237,14 +190,10 @@ public class MenuFragment extends Fragment {
     }
 
 
-    /* Metodo que sirve para validar los permisos del usuario -
-     * que ha iniciado sesión, esto para poder continuar con -
-     * la navegación dentro de la aplicación móvil respectivamente. */
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
     private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar) {
-        /* Aqui valida si todos los permisos de ese usuario son falsos -
-         * (dando a entender que no esta autorizado). Y si entra, entonces -
-         * se ocultaria todos los modulos y se enviaria un mensaje mencionando -
-         * que no tiene la autorización suficiente para poder continuar. */
+
         if(Leer == false && Crear == false && Actualizar == false && Eliminar == false) {
             botonEmpleado.setVisibility(View.GONE);
             botonReporteria.setVisibility(View.GONE);
@@ -256,10 +205,6 @@ public class MenuFragment extends Fragment {
 
             logitoMenu.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.AutorizacionDenegada));
-            /* NOTA: El "getString(R.string.AutorizacionDenegada)", lo que hace es -
-             * traer un mensaje que se coloco en: "strings.xml" para que el textview: -
-             * "txtMensaje" pueda colocarlo en la pantalla del fragmento (osea en el -
-             * fragment_menu.xml), esto porque es una forma dinamica de hacerlo. */
 
             if(mensajeMenuPrincipal != true) {
                 AlertDialog.Builder construirAlertaAutorizacion = new AlertDialog.Builder(getActivity());
@@ -280,10 +225,7 @@ public class MenuFragment extends Fragment {
             return 0;
         }
 
-        /* Aqui valida si ese usuario no esta autorizado para visualizar el menu. -
-         * Y si entra, entonces se ocultaria todos los modulos y se enviaria un -
-         * mensaje mencionando que no tiene la autorización para visualizar los -
-         * apartados del menú respectivamente. */
+
         if(Leer == false) {
             botonEmpleado.setVisibility(View.GONE);
             botonReporteria.setVisibility(View.GONE);
@@ -295,14 +237,7 @@ public class MenuFragment extends Fragment {
 
             logitoMenu.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.AutorizacionDenegada));
-            /* NOTA: El "getString(R.string.AutorizacionDenegada)", lo que hace es -
-             * traer un mensaje que se coloco en: "strings.xml" para que el textview: -
-             * "txtMensaje" pueda colocarlo en la pantalla del fragmento (osea en el -
-             * fragment_menu.xml), esto porque es una forma dinamica de hacerlo. */
 
-            /* Esto es para que muestre el mensaje una sola vez. De forma que, a la -
-             * de volver, el usuario no tenga que estar quitando el mensaje a cada -
-             * rato. En resumen, es por temas de experiencia de usuario. */
             if(mensajeMenuPrincipal != true) {
                 AlertDialog.Builder construirAlertaAutorizacion = new AlertDialog.Builder(getActivity());
                 construirAlertaAutorizacion.setIcon(R.drawable.icono_error);
@@ -322,77 +257,75 @@ public class MenuFragment extends Fragment {
             return 0;
         }
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
 
-    /* Metodo que sirve para llevar el usuario hacia la vista -
-     * de control de empleados respectivamente (básicamente es -
-     * la pantallita). */
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de control de empleados -
+     * respectivamente. */
     private void VistaEmpleados() {
-        //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
         Intent intentEmpleado = new Intent(getActivity(), ControlEmpleadosActivity.class);
 
-        //Le indica que ejecute el hipervinculo.
         startActivity(intentEmpleado);
 
-        /* Sirve para evitar que el usuario se regrese después.
-         * Esto por temas de buenas prácticas. */
         getActivity().finish();
     }
 
 
-    /* Metodo que sirve para llevar el usuario hacia la vista -
-     * de reporteria respectivamente (básicamente es la pantallita). */
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de reporteria -
+     * respectivamente. */
     private void VistaReporteria() {
-        //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
         Intent intentReporteria = new Intent(getActivity(), ReporteriaActivity.class);
 
-        //Le indica que ejecute el hipervinculo.
         startActivity(intentReporteria);
 
-        /* Sirve para evitar que el usuario se regrese después.
-         * Esto por temas de buenas prácticas. */
         getActivity().finish();
     }
 
 
-    /* Metodo que sirve para llevar el usuario hacia la vista -
-     * de administración de archivos respectivamente (básicamente -
-     * es la pantallita). */
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de administración -
+     * de archivos respectivamente. */
     private void VistaAdministracionArchivos() {
-        //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
         Intent intentArchivos = new Intent(getActivity(), AdministracionArchivosActivity.class);
 
-        //Le indica que ejecute el hipervinculo.
         startActivity(intentArchivos);
 
-        /* Sirve para evitar que el usuario se regrese después.
-         * Esto por temas de buenas prácticas. */
         getActivity().finish();
     }
 
 
-    /* Metodo que sirve para notificar al usuario(a) si recibio un -
-     * registro de archivo que le fue compartido. */
-    public void NotificacionArchivo(String tokenUsuario, String nombre, String primerApellido,
-                                    String segundoApellido, String correo) {
+    /* Metodo que sirve para notificar al usuario(a) si recibio un registro de -
+     * archivo que le fue compartido. */
+    public void NotificacionArchivo(String tokenAcceso, String tokenRefrescado, String nombre,
+                                    String primerApellido, String segundoApellido, String correo) {
         try {
-            registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(getActivity());
+            /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+             * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+             * como tal el que se debe de usar en primera instancia es el token de acceso. */
+            if(menuPermitirTokenRefrescado == false) {
+                registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(getActivity(), false);
 
-            ArrayList<String> listaMensaje = new ArrayList<String>();
+            } else {
+                registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(getActivity(), true);
+            }
 
-            Call<List<RegistroArchivoEntitie>> obtenerArchivosCompartidos = registroArchivoInterface.obtenerArchivosCompartidos(correo, tokenUsuario);
+            /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener los archivos compartidos -
+             * desde el API. */
+            Call<List<RegistroArchivoEntitie>> obtenerArchivosCompartidos = registroArchivoInterface.
+                    obtenerArchivosCompartidos(correo, tokenAcceso, tokenRefrescado);
 
             obtenerArchivosCompartidos.enqueue(new Callback<List<RegistroArchivoEntitie>>() {
                 @Override
                 public void onResponse(Call<List<RegistroArchivoEntitie>> call, Response<List<RegistroArchivoEntitie>> response) {
                     if (response.isSuccessful()) {
                         try {
-                            listaArchivoCompartido.clear();
-                            datosOrdenados = response.body();
+                            //Se inicializa la variable:
+                            ArrayList<String> listaMensaje = new ArrayList<String>();
 
+                            /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                             * de la fecha de subida. */
+                            datosOrdenados = response.body();
                             datosOrdenados.sort(new Comparator<RegistroArchivoEntitie>() {
                                 @Override
                                 public int compare(RegistroArchivoEntitie o1, RegistroArchivoEntitie o2) {
@@ -400,19 +333,20 @@ public class MenuFragment extends Fragment {
                                 }
                             });
 
+                            /* Aqui se recorre toda esa lista para saber cual tiene el estado compartido, -
+                             * de modo que se pueda guardar en la variable: listaMensaje, y así mostrarlo -
+                             * dentro de las notificaciones. Además de colocar el estado de ese archivo(s) -
+                             * como recibido respectivamente. */
                             for(int i = 0; i < datosOrdenados.size(); i++) {
-                                listaArchivoCompartido.add(datosOrdenados.get(i));
-                            }
-
-                            for(int i = 0; i < listaArchivoCompartido.size(); i++) {
-                                RegistroArchivoEntitie registroArchivo = listaArchivoCompartido.get(i);
+                                RegistroArchivoEntitie registroArchivo = datosOrdenados.get(i);
                                 String fechaSubida = registroArchivo.getFechaSubida().trim();
                                 String estadoArchivo = registroArchivo.getEstadoArchivo().trim();
 
                                 if("Compartido".equals(estadoArchivo)) {
                                     listaMensaje.add("- " + registroArchivo.getNombreArchivo() + "." + registroArchivo.getFormatoArchivo().toLowerCase() + ". \n\n");
 
-                                    Call<Boolean> confirmarArchivo = registroArchivoInterface.actualizarEstadoRegistroArchivo("Recibido", fechaSubida, correo, tokenUsuario);
+                                    Call<Boolean> confirmarArchivo = registroArchivoInterface.actualizarEstadoRegistroArchivo(
+                                            "Recibido", fechaSubida, correo, tokenAcceso, tokenRefrescado);
 
                                     confirmarArchivo.enqueue(new Callback<Boolean>() {
                                         @Override
@@ -432,36 +366,21 @@ public class MenuFragment extends Fragment {
                                                     if(errorRaw == 404) {
                                                         error = " No se pudo actualizar el registro del archivo.";
                                                     }
-
-                                                    /* Este sirve solo para el logcat:
-                                                     * System.out.println(error); */
-                                                } catch (Exception error) {
-                                                    /* El printStackTrace(), sirve para aspectos de depuración.
-                                                     * Esto debido a que ayuda a entender donde y porque ocurrio -
-                                                     * un error durante la ejecución del proyecto. En este caso -
-                                                     * las excepciones respectivamente.
-                                                     *
-                                                     * error.printStackTrace(); */
-                                                }
+                                                } catch (Exception error) {}
                                             }
                                         }
 
-                                        /* Aqui es para saber si hubo un fallo en dar la respuesta -
-                                         * por parte del API. */
                                         @Override
-                                        public void onFailure(Call<Boolean> call, Throwable t) {
-                                            /* Sirve para imprimir el mensaje que se recibio -
-                                             * anteriormente.
-                                             *
-                                             * NOTA: Este comando es para ver que fallo, el -
-                                             * usuario no lo debe ver:
-                                             * Toast.makeText(AyudaCrearActivity.this, t.getLocalizedMessage(),
-                                             * Toast.LENGTH_SHORT).show(); */
-                                        }
+                                        public void onFailure(Call<Boolean> call, Throwable t) {}
                                     });
                                 }
                             }
 
+
+                            /* Aqui lo que se esta haciendo es validar si la lista que esta enfocada -
+                             * para mostrar un mensaje es distinto a cero, si resulta que si, entonces -
+                             * se realizaria el proceso correspondiente para mostrarlo dentro de una -
+                             * notificación. */
                             if(listaMensaje.size() != 0) {
                                 String mensajeProveniente = "";
 
@@ -469,51 +388,49 @@ public class MenuFragment extends Fragment {
                                     mensajeProveniente += listaMensaje.get(j);
                                 }
 
+                                /* Aqui lo que se esta haciendo es validar si el usuario(a) tiene activado el permiso -
+                                 * de las notificaciones. */
                                 if(ActivityCompat.checkSelfPermission(getActivity(), Manifest.permission.POST_NOTIFICATIONS)
                                         == PackageManager.PERMISSION_GRANTED) {
 
-                                    /* Aqui lo que hace es crear un hipervinculo para que se pueda usar en la -
-                                     * notificación que se llega a mostrar al usuario(a) respectivamente. */
-                                    Intent intentHistorialArchivos = new Intent(getActivity(), AdministracionArchivosActivity.class);
-                                    intentHistorialArchivos.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                                    intentHistorialArchivos.putExtra("Seccion_A_Mostrar", "Historial_Archivos");
+                                    /* Aqui lo que se esta haciendo es crear un hipervinculo para que se pueda usar -
+                                     * dentro de la notificación. */
+                                    Intent intentArchivosCompartidos = new Intent(getActivity(), AdministracionArchivosActivity.class);
+                                    intentArchivosCompartidos.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                    intentArchivosCompartidos.putExtra("Seccion_A_Mostrar", "Archivos_Compartidos");
 
-                                    PendingIntent permisoNotificacion = PendingIntent.getActivity(
-                                            getActivity(), 0, intentHistorialArchivos, PendingIntent.FLAG_IMMUTABLE);
+                                    PendingIntent permisoNotificacion = PendingIntent.getActivity(getActivity(), 0,
+                                            intentArchivosCompartidos, PendingIntent.FLAG_IMMUTABLE);
 
 
                                     /* Aqui lo que hace es instanciar un nuevo constructor para las notificaciones.
-                                     * Esto es necesario porque con el nos permitira diseñar la notificación, como -
-                                     * son el icono, el titulo, la descripción que llevaria, el tipo de prioridad, -
-                                     * el hipervinculo (que seria un intent) que utilizaria y el cierre del mismo.
+                                     * Esto es necesario porque con el nos permitira diseñar la notificación como -
+                                     * son el icono, el titulo, la descripción, el tipo de prioridad, el intent y -
+                                     * el cierre del mismo.
                                      *
-                                     * NOTA: Como tal, en base a la documentación oficial, nos permite definir que -
-                                     * tan intrusivo puede ser la notificación, ya en versiones diferentes de Android, -
-                                     * esto suele tener un rol distinto, pero en escencia es importante definirlo.
-                                     *
-                                     * En este caso, como solo se quiere avisar sobre si le compartieron un archivo, -
-                                     * entonces se deja con una prioridad normal (osea por defecto) respectivamente.
+                                     * NOTA: Como tal, en base a la documentación oficial, dice que nosotros podemos -
+                                     * definir que tan intrusivo puede ser la notificación, ya que en versiones diferentes -
+                                     * de Android esto suele tener un rol distinto, pero en escencia es importante definirlo. -
+                                     * En este caso, como solo se quiere avisar sobre si le compartieron un archivo, entonces -
+                                     * se deja con una prioridad normal.
                                      *
                                      * También, otro aspecto a mencionar es que en este constructor es necesario pasar -
                                      * el canal de notificaciones, esto para que pueda saber en que canal debe usar para -
                                      * mostrar la información respectivamente. */
                                     Bitmap mapearIcono = BitmapFactory.decodeResource(getResources(), R.drawable.turri15);
-
                                     NotificationCompat.Builder constructor = new NotificationCompat.Builder(getActivity(), "Canal_RecepcionArchivo")
                                             .setSmallIcon(R.drawable.icono_notificacion)
                                             .setLargeIcon(mapearIcono)
                                             .setContentTitle("¡Hola " + nombre + " " + primerApellido + " " + segundoApellido + "!")
                                             .setStyle(new NotificationCompat.BigTextStyle()
-                                                    .bigText("Te compartieron un documento llamado: \n\n" + mensajeProveniente + "\n\nAhora esta disponible en la sección: 'Historial Archivos' de administración de archivos."))
+                                                    .bigText("Te compartieron un documento (o varios documentos) llamado: \n\n" + mensajeProveniente))
                                             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                                             .setContentIntent(permisoNotificacion)
                                             .setAutoCancel(true);
 
-                                    /* Aqui lo que se esta haciendo es crear un manejador compacto de notificacion, para -
-                                     * poder colocar el contructor que se creo para la notificación, y una vez creada, -
-                                     * mostrarlo al usuario. Además, antes de hacer esto se verifica si el usuario acepto -
-                                     * el permiso de las notificaciones, y si no la acepto, entonces no notificaria al usuario(a) -
-                                     * respectivamente. */
+                                    /* Aqui lo que se esta haciendo es crear un manejador compacto de notificacion, esto para -
+                                     * poder colocar el contructor que se creo para la notificación. Y una vez creada, se -
+                                     * mostraria al usuario(a). */
                                     NotificationManagerCompat manejadorNotificacion = NotificationManagerCompat.from(getActivity());
                                     manejadorNotificacion.notify(1, constructor.build());
 
@@ -558,6 +475,7 @@ public class MenuFragment extends Fragment {
                             int errorRaw = response.raw().code();
 
                             if(errorRaw == 401) {
+                                menuPermitirTokenRefrescado = true;
                                 error = " Se finalizo la sesión de su cuenta.";
                             }
 
@@ -578,17 +496,11 @@ public class MenuFragment extends Fragment {
                     }
                 }
 
-                /* Aqui es para saber si hubo un fallo en dar la respuesta -
-                 * por parte del API. */
+
                 @Override
                 public void onFailure(Call<List<RegistroArchivoEntitie>> call, Throwable t) {
-                    /* Sirve para imprimir el mensaje que se recibio -
-                     * anteriormente.
-                     *
-                     * NOTA: Este comando es para ver que fallo, el -
-                     * usuario no lo debe ver:
-                     * Toast.makeText(AyudaCrearActivity.this, t.getLocalizedMessage(),
-                     * Toast.LENGTH_SHORT).show(); */
+                    /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                     * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 }
             });
 

@@ -1,6 +1,5 @@
 package com.proyectotcu.muniturrialba.index;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -37,6 +36,7 @@ import com.proyectotcu.muniturrialba.manejoAPI.ConexionAPI;
 import com.proyectotcu.muniturrialba.manejoAPI.entidadesAPI.UsuarioEntitie;
 import com.proyectotcu.muniturrialba.manejoAPI.interfacesAPI.UsuarioInterface;
 import com.proyectotcu.muniturrialba.moduloAdministracionArchivos.AdministracionArchivosActivity;
+import com.proyectotcu.muniturrialba.moduloAdministracionArchivos.ArchivoCompartidoFragment;
 import com.proyectotcu.muniturrialba.moduloAdministracionArchivos.ArchivoRecienteActualizarActivity;
 import com.proyectotcu.muniturrialba.moduloAdministracionArchivos.ArchivoRecienteCrearActivity;
 import com.proyectotcu.muniturrialba.moduloAdministracionArchivos.ArchivoRecienteFragment;
@@ -45,6 +45,7 @@ import com.proyectotcu.muniturrialba.moduloEmpleados.ControlEmpleadosActivity;
 import com.proyectotcu.muniturrialba.moduloEmpleados.ControlSalarioFragment;
 import com.proyectotcu.muniturrialba.moduloEmpleados.EmpleadoFragment;
 import com.proyectotcu.muniturrialba.moduloEmpleados.PermisoTiempoFragment;
+import com.proyectotcu.muniturrialba.moduloEmpleados.UsuarioEmpleadoActivity;
 import com.proyectotcu.muniturrialba.moduloReporteria.ReportePermisoTiempoFragment;
 import com.proyectotcu.muniturrialba.moduloReporteria.ReporteSalarioFragment;
 import com.proyectotcu.muniturrialba.moduloReporteria.ReporteUsuarioFragment;
@@ -69,35 +70,24 @@ public class PerfilFragment extends Fragment {
     TextView txtMensaje, txtNombre, txtApellidos, txtCorreo;
     ImageView fotoPerfil, logitoPerfil;
     Button botonPermisos, botonCerrar;
+
     ImageButton botonEditarPerfil;
     ScrollView scrollVerticalPerfil;
-    String imagenBase64;
-    static Boolean mensajePerfil = false;
-
-    //Variable global para detectar imagenes desde la galeria:
     ActivityResultLauncher<PickVisualMediaRequest> SelectorImagen;
+    String imagenBase64;
+
+    static Boolean mensajePerfil = false;
+    protected static Boolean perfilPermitirTokenRefrescado = false;
+
 
     //Interfaz que contiene los métodos de la entidad usuario.
     UsuarioInterface usuarioInterface;
 
 
-    /* A diferencia de las actividades, al ser esto un fragmento, no se -
-     * puede usar el ViewBinding para acceder a los recursos de una forma -
-     * más sencilla, por lo que se hizo de la manera manual respectivamente. */
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
 
-        /* Lo primero seria obtener el fragmento que esta relacionado -
-         * al perfil y también los botones que estan relacionados a los -
-         * permisos, la foto de perfil y la capacidad de cerrar sesión -
-         * dentro de la aplicación móvil respectivamente.
-         *
-         * Además de los textos que contienen el nombre, los apellidos, el correo -
-         * y el mensaje de error o de negación (se refiere a la autorización de -
-         * permisos). Asimismo, también se ocultarian todos los botones y textos -
-         * para evitar cualquier situación de que alguien logre saltarse la validación -
-         * de los roles. */
         View view = inflater.inflate(R.layout.fragment_perfil, container, false);
         fotoPerfil = view.findViewById(R.id.img_fotoPerfil);
         logitoPerfil = view.findViewById(R.id.img_errorFotoPerfil);
@@ -124,61 +114,32 @@ public class PerfilFragment extends Fragment {
         botonCerrar.setVisibility(View.INVISIBLE);
         botonPermisos.setVisibility(View.INVISIBLE);
 
-
         try {
-            /* Luego, lo segundo seria acceder al archivo XML que tiene como nombre: -
-             * "Archivo_Autenticacion", esto de forma privada. Y, si sucede que no -
-             * esta creado, entonces el sistema lo crearia automaticamente. */
-            SharedPreferences archivoXML = getActivity().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el correo electrónico, el rol -
+             * y los permisos de autorización respectivamente. */
+            SharedPreferences archivoXML = getActivity().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            /* Después, lo tercero seria obtener un texto llamado: "JWT_token", el cual esta dentro -
-             * del archivo que tiene como nombre: "Archivo_Autenticacion". Esto porque en dicho texto -
-             * esta guardado el token que el usuario recibio por parte del API.
-             *
-             * Ahora, si resulta que en dicho texto no hay nada, entonces mandaria como respuesta un -
-             * nulo respectivamente. */
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            /* Aqui lo que se esta haciendo es crear una lista con todas las partes -
-             * separadas que contiene el token recibido por parte del API. Esto por -
-             * medio del comando: "split("\\.")", el cual nos ayuda a separar dicho -
-             * token por los puntos que contiene, de ahi el \\., ya que es una expre-
-             * sión regular que nos permite realizar esa acción respectivamente. */
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            /* Aqui lo que se esta haciendo es decodificar la parte que contiene los -
-             * claims del token, esto porque se necesita saber principalmente el rol -
-             * y los permisos de dicho usuario. */
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
-            /* Aqui lo que se esta haciendo crear un objeto de tipo JSON -
-             * para poder almacenar correctamente los datos que fueron gu -
-             * ardados en la variable: "cuerpoToken". Esto porque el token -
-             * en si, esta en un formato JSON respectivamente. */
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
-            /* Después de crear ese objeto, entonces lo que se haria es -
-             * guardar el correo, el rol y los permisos del usuario que -
-             * inicio sesión en el campo respectivo, de modo que así se -
-             * puedan utilizar para validar cuales opciones puede acceder -
-             * y también para verificar si dicho usuario tiene la autorización -
-             * necesaria respectivamente. */
             String campoCorreo = json.optString("correo");
             Integer campoRol = Integer.parseInt(json.optString("rol"));
             Boolean campoPermisoLeer = Boolean.parseBoolean(json.optString("permiso_Leer"));
             Boolean campoPermisoActualizar = Boolean.parseBoolean(json.optString("permiso_Actualizar"));
 
 
-            /* Aqui lo que se esta haciendo es validar si el usuario tiene el rol: "Moderador", -
-             * "Administrador" o "Empleado". Y si no, entonces no lo dejaria acceder a las -
-             * opciones del perfil. */
+            /* Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Moderador", -
+             * "Administrador" o "Empleado". */
             if (campoRol == 1 || campoRol == 2 || campoRol == 3) {
-                /* Una vez hecho eso, lo que seguiria seria validar los permisos del usuario -
-                 * que ha iniciado sesión. Y, si luego de eso, la respuesta que trae es un 5, -
-                 * entonces quiere decir que si esta autorizado para acceder a las opciones del -
-                 * perfil. */
+
+                /* Una vez hecho eso, lo que seguiria seria validar los permisos del usuario(a) que -
+                 * ha iniciado sesión. Y, si luego de eso, la respuesta que trae es un 5, entonces -
+                 * quiere decir que si esta autorizado(a) para acceder a las opciones del perfil. */
                 Integer respuestaPermisos = ValidarPermisosUsuario(campoPermisoLeer, campoPermisoActualizar);
                 if (respuestaPermisos == 5) {
                     txtNombre.setVisibility(View.VISIBLE);
@@ -199,7 +160,7 @@ public class PerfilFragment extends Fragment {
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
-                                VistaCerrarSesion();
+                                VistaCerrarSesion(tokenAccesoGuardado, tokenRefrescadoGuardado);
                             }
                         });
 
@@ -215,41 +176,39 @@ public class PerfilFragment extends Fragment {
                     });
 
                     botonPermisos.setOnClickListener(v -> VistaPermisos());
+
+                    /* NOTA: Aqui lo que se esta haciendo es usar una opción llamada: photo picker, -
+                     * el cual es una forma más optimizada y nueva que ofrece Google para que el -
+                     * usuario(a) pueda seleccionar una imagen en su galeria respectivamente.
+                     *
+                     * Además, esto asegura que solo pueda acceder a las imagenes (de ahi el porque se -
+                     * puso: "PickVisualMedia.ImageOnly.INSTANCE"), lo que evita la solicitud de permisos -
+                     * innecesarios. */
                     botonEditarPerfil.setOnClickListener(v -> SelectorImagen.launch(new PickVisualMediaRequest.
                             Builder().setMediaType(PickVisualMedia.ImageOnly.INSTANCE).build()));
-                    /* NOTA: Aqui lo que se hace en el botonFotoPerfil, es usar el photo picker -
-                     * el cual es una forma más optimizada y nueva que ofrece Google para que el -
-                     * usuario pueda seleccionar una imagen en su galeria respectivamente.
-                     *
-                     * Además de que se puede asegurar que no solo se acceda a las imagenes (de ahi -
-                     * el porque se puso: "PickVisualMedia.ImageOnly.INSTANCE"), si no que también -
-                     * sirve para evitar solicitar permisos que pueden ser innecesarios. */
 
-
-                    /* Ahora, esto también se relaciona con el botonFotoPerfil, esto debido a que cuando -
-                     * se abre la galeria para seleccionar la imagen, este comando ayuda a registrar la -
-                     * acción que va a hacer el usuario, lo cual, si es que pasa el escenario de que -
-                     * selecciono una imagen, entonces se realizaria el proceso necesario para hacer -
-                     * el cambio de su foto perfil.
+                    /* Ahora, esto también se relaciona con el botonEditarPerfil debido a que cuando -
+                     * se abre la galeria, este comando ayuda a registrar la acción que va a hacer el -
+                     * usuario(a), lo cual, si es que pasa el escenario de que selecciono una imagen, -
+                     * entonces se realizaria el proceso necesario para hacer el cambio de su foto perfil.
                      *
-                     * NOTA: El uri, es básicamente la ruta que indica donde esta la imagen, de modo -
-                     * que con ese dato, se podria acceder a ella. */
+                     * NOTA: El uri es básicamente la ruta que indica donde esta la imagen seleccionada, -
+                     * de modo que con ese dato, se podria acceder a ella sin muchos problemas. */
                     SelectorImagen = registerForActivityResult(new PickVisualMedia(), uri -> {
                         if (uri != null) {
-                            /* Este comando seria para ver si se pudo seleccionar la imagen, entonces -
+                            /* Este comando seria para ver si se pudo seleccionar la imagen, lo que -
                              * sirve de mucho para cuestiones de depuración:
                              * Log.d("Imagen", "Si se pudo seleccionar la imagen, la cual es la siguiente: " + uri); */
-                            CambiarFotoPerfil(campoCorreo, tokenGuardado, uri);
+                            CambiarFotoPerfil(campoCorreo, tokenAccesoGuardado, tokenRefrescadoGuardado, uri);
                         }
                     });
 
-                    MostrarDatosPerfil(campoCorreo, tokenGuardado);
+                    MostrarDatosPerfil(campoCorreo, tokenAccesoGuardado, tokenRefrescadoGuardado);
                 }
 
-                /* Asimismo, también se hace otra validación, ya que, si la respuesta que trae -
-                 * es un 3, quiere decir que ese usuario que inicio sesión no contiene el permiso -
-                 * de actualizar, por lo que no esta autorizado para hacer algun cambio en la foto -
-                 * de perfil respectivamente. */
+
+                /* Si en la validación trae un 3, quiere decir que el usuario no esta autorizado(a) para hacer algún -
+                 * cambio en la foto de perfil respectivamente. */
                 if (respuestaPermisos == 3) {
                     txtNombre.setVisibility(View.VISIBLE);
                     txtApellidos.setVisibility(View.VISIBLE);
@@ -268,7 +227,7 @@ public class PerfilFragment extends Fragment {
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
-                                VistaCerrarSesion();
+                                VistaCerrarSesion(tokenAccesoGuardado, tokenRefrescadoGuardado);
                             }
                         });
 
@@ -282,14 +241,15 @@ public class PerfilFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
                     });
+
                     botonPermisos.setOnClickListener(v -> VistaPermisos());
 
-                    MostrarDatosPerfil(campoCorreo, tokenGuardado);
+                    MostrarDatosPerfil(campoCorreo, tokenAccesoGuardado, tokenRefrescadoGuardado);
                 }
 
-                /* Asimismo, también se hace otra validación, ya que, si la respuesta que trae -
-                 * es un 1, entonces quiere decir que ese usuario no esta autorizado para acceder -
-                 * a los permisos de la aplicacion móvil respectivamente. */
+
+                /* Si en la validación trae un 1, quiere decir que ese usuario no esta autorizado(a) -
+                 * para acceder a los permisos de la aplicación móvil respectivamente. */
                 if (respuestaPermisos == 1) {
                     txtNombre.setVisibility(View.VISIBLE);
                     txtApellidos.setVisibility(View.VISIBLE);
@@ -308,7 +268,7 @@ public class PerfilFragment extends Fragment {
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
-                                VistaCerrarSesion();
+                                VistaCerrarSesion(tokenAccesoGuardado, tokenRefrescadoGuardado);
                             }
                         });
 
@@ -325,76 +285,53 @@ public class PerfilFragment extends Fragment {
 
                     botonEditarPerfil.setOnClickListener(v -> SelectorImagen.launch(new PickVisualMediaRequest.
                             Builder().setMediaType(PickVisualMedia.ImageOnly.INSTANCE).build()));
-                    /* NOTA: Aqui lo que se hace en el botonFotoPerfil, es usar el photo picker -
-                     * el cual es una forma más optimizada y nueva que ofrece Google para que el -
-                     * usuario pueda seleccionar una imagen en su galeria respectivamente.
-                     *
-                     * Además de que se puede asegurar que no solo se acceda a las imagenes (de ahi -
-                     * el porque se puso: "PickVisualMedia.ImageOnly.INSTANCE"), si no que también -
-                     * sirve para evitar solicitar permisos que pueden ser innecesarios. */
 
-
-                    /* Ahora, esto también se relaciona con el botonFotoPerfil, esto debido a que cuando -
-                     * se abre la galeria para seleccionar la imagen, este comando ayuda a registrar la -
-                     * acción que va a hacer el usuario, lo cual, si es que pasa el escenario de que -
-                     * selecciono una imagen, entonces se realizaria el proceso necesario para hacer -
-                     * el cambio de su foto perfil.
-                     *
-                     * NOTA: El uri, es básicamente la ruta que indica donde esta la imagen, de modo -
-                     * que con ese dato, se podria acceder a ella. */
                     SelectorImagen = registerForActivityResult(new PickVisualMedia(), uri -> {
                         if (uri != null) {
-                            /* Este comando seria para ver si se pudo seleccionar la imagen, entonces -
-                             * sirve de mucho para cuestiones de depuración:
-                             * Log.d("Imagen", "Si se pudo seleccionar la imagen, la cual es la siguiente: " + uri); */
-                            CambiarFotoPerfil(campoCorreo, tokenGuardado, uri);
+                            CambiarFotoPerfil(campoCorreo, tokenAccesoGuardado, tokenRefrescadoGuardado, uri);
                         }
                     });
 
-                    MostrarDatosPerfil(campoCorreo, tokenGuardado);
+                    MostrarDatosPerfil(campoCorreo, tokenAccesoGuardado, tokenRefrescadoGuardado);
                 }
 
-                botonCerrar.setOnClickListener(v -> {
-                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
-                    construirAlerta.setIcon(R.drawable.icono_cancelar);
-                    construirAlerta.setMessage("¿Esta completamente seguro(a) de cerrar sesión?")
-                            .setTitle("Cerrar Sesión.");
 
-                    construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            VistaCerrarSesion();
-                        }
+                /* Si en la validación trae un 0, quiere decir que ese usuario no esta autorizado(a) -
+                 * para acceder a las opciones e información del perfil respectivamente. */
+                if (respuestaPermisos == 0) {
+                    botonCerrar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                        construirAlerta.setIcon(R.drawable.icono_cancelar);
+                        construirAlerta.setMessage("¿Esta completamente seguro(a) de cerrar sesión?")
+                                .setTitle("Cerrar Sesión.");
+
+                        construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                VistaCerrarSesion(tokenAccesoGuardado, tokenRefrescadoGuardado);
+                            }
+                        });
+
+                        construirAlerta.setNegativeButton("No.", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                Toast.makeText(getActivity(), "¡No se cerro la sesión!", Toast.LENGTH_LONG).show();
+                            }
+                        });
+
+                        AlertDialog ejecutarMensaje = construirAlerta.create();
+                        ejecutarMensaje.show();
                     });
-
-                    construirAlerta.setNegativeButton("No.", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            Toast.makeText(getActivity(), "¡No se cerro la sesión!", Toast.LENGTH_LONG).show();
-                        }
-                    });
-
-                    AlertDialog ejecutarMensaje = construirAlerta.create();
-                    ejecutarMensaje.show();
-                });
+                }
             }
-
         } catch (Exception error) {
-            /* Sirve para imprimir el mensaje que se recibio anteriormente.
-             *
-             * NOTA: Este comando es para ver que fallo, el usuario no lo debe ver:
-             * Toast.makeText(getActivity(), error.toString(), Toast.LENGTH_LONG).show(); */
-
-            /* Aqui lo que se hace es ocultar todos las opciones del perfil, y luego se enviaria -
-             * un mensaje de error, esto por si llegara a suceder algún imprevisto o algún error -
-             * en el API (o la base de datos) respectivamente. */
             txtNombre.setVisibility(View.GONE);
             txtApellidos.setVisibility(View.GONE);
             txtCorreo.setVisibility(View.GONE);
 
-            /* Esto es por si da un nulo el boton llamado: botonEditarPerfil, -
-             * ya que es el que va a ejecutar lo de la selección de imagen.
-             * Si no pasa eso, entonces simplemente seguira como los demás. */
+            /* NOTA: Esto es por si da un nulo el botonEditarPerfil, ya que es el -
+             * que va a ejecutar lo de la selección de imagen. Sin esto, puede -
+             * suceder que la aplicación móvil se cierre abruptamente. */
             Boolean validacion = botonEditarPerfil == null;
             if (validacion != true) {
                 botonEditarPerfil.setVisibility(View.GONE);
@@ -409,10 +346,6 @@ public class PerfilFragment extends Fragment {
 
             logitoPerfil.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -431,14 +364,10 @@ public class PerfilFragment extends Fragment {
     }
 
 
-    /* Metodo que sirve para validar los permisos del usuario -
-     * que ha iniciado sesión, esto para poder continuar con -
-     * la navegación dentro de la aplicación móvil respectivamente. */
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
     private Integer ValidarPermisosUsuario(Boolean Leer, Boolean Actualizar) {
-        /* Aqui valida si todos los permisos de ese usuario son falsos -
-         * (dando a entender que no esta autorizado). Y si entra, entonces -
-         * se ocultaria todos las opciones del perfil y se enviaria un mensaje -
-         * mencionando que no tiene la autorización suficiente para poder continuar. */
+
         if(Leer == false && Actualizar == false) {
             botonEditarPerfil.setVisibility(View.GONE);
             fotoPerfil.setVisibility(View.GONE);
@@ -455,10 +384,6 @@ public class PerfilFragment extends Fragment {
 
             logitoPerfil.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.AutorizacionDenegada));
-            /* NOTA: El "getString(R.string.AutorizacionDenegada)", lo que hace es -
-             * traer un mensaje que se coloco en: "strings.xml" para que el textview: -
-             * "txtMensaje" pueda colocarlo en la pantalla del fragmento (osea en el -
-             * fragment_perfil.xml), esto porque es una forma dinamica de hacerlo. */
 
             if(mensajePerfil != true) {
                 AlertDialog.Builder construirAlertaCrear = new AlertDialog.Builder(getActivity());
@@ -479,12 +404,7 @@ public class PerfilFragment extends Fragment {
             return 0;
         }
 
-        /* Aqui valida si el permiso de leer de ese usuario es falso -
-         * (dando a entender que no esta autorizado para visualizar los -
-         * datos (en este caso los permisos de la aplicación). Y si entra, -
-         * entonces se enviaria un mensaje mencionando que no esta autorizado -
-         * y luego un 1 para que el metodo: "VistaPermisos" pueda saber que no -
-         * esta autorizado. */
+
         if(Leer == false) {
             botonPermisos.setVisibility(View.GONE);
 
@@ -508,10 +428,7 @@ public class PerfilFragment extends Fragment {
             return 1;
         }
 
-        /* Aqui valida si el permiso de actualizar de ese usuario es falso -
-         * (dando a entender que no esta autorizado para actualizar los datos, -
-         * en este caso la foto de perfil). Y si entra, entonces se ocultaria -
-         * la opcion para editar la foto de perfil respectivamente. */
+
         if(Actualizar == false) {
             botonEditarPerfil.setVisibility(View.GONE);
 
@@ -535,46 +452,34 @@ public class PerfilFragment extends Fragment {
             return 3;
         }
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
 
-    /* Metodo que sirve para mostrar los datos del usuario, esto dentro -
-     * de la aplicación móvil respectivamente. */
-    private void MostrarDatosPerfil(String correoUsuario, String tokenUsuario) {
-        /* Aquí se llama la conexión del API. Además de indicarle -
-         * también que en este fragmento (y clase) se esta pidiendo -
-         * esa conexión del API como tal, de ahí el porque se esta -
-         * pasando lo que tiene la variable: "nombreActividad".
-         *
-         * NOTA: Se uso un getActivity() en la variable: "nombreActividad" -
-         * porque es la manera en la cual se puede saber cual es la actividad -
-         * que esta haciendo uso de los fragmentos (que este caso es el menu -
-         * principal), haciendo que la aplicacion puede saber donde se esta -
-         * haciendo el llamado. Osea una instancia de la clase. */
-        Activity nombreActividad = getActivity();
-        usuarioInterface = ConexionAPI.Conexion_API(nombreActividad);
+    /* Metodo que sirve para mostrar los datos del usuario(a), esto dentro de la aplicación -
+     * móvil respectivamente. */
+    private void MostrarDatosPerfil(String correoUsuario, String tokenAcceso, String tokenRefrescado) {
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(perfilPermitirTokenRefrescado == false) {
+            usuarioInterface = ConexionAPI.Conexion_API(getActivity(), false);
 
-        /* Después de eso simplemente se hace la petición con el metodo respectivo, para -
-         * así poder enviar el correo y el token para que el API lo pueda recibir y obtener -
-         * los datos del usuario. Esto por medio de la interfaz respectiva. */
-        Call<UsuarioEntitie> usuario = usuarioInterface.obtenerUsuario(correoUsuario, tokenUsuario);
+        } else {
+            usuarioInterface = ConexionAPI.Conexion_API(getActivity(), true);
+        }
 
-        /* Aqui es cuando notamos si se pudo realizar o no el proceso, en este caso -
-         * el metodo GET.
-         *
-         * Básicamente, con esto podemos ejecutar la petición anterior y además, también -
-         * podemos saber la posible respuesta que pudo brindar el API como tal. */
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener la información -
+         * del usuario(a) desde el API. */
+        Call<UsuarioEntitie> usuario = usuarioInterface.obtenerUsuario(correoUsuario, tokenAcceso, tokenRefrescado);
+
         usuario.enqueue(new Callback<UsuarioEntitie>() {
-
-            /* Aqui es para saber si hubo una respuesta por parte del API. */
             @Override
             public void onResponse(Call<UsuarioEntitie> call, Response<UsuarioEntitie> response) {
                 if (response.isSuccessful()) {
-                    /* Aqui lo que se está haciendo es colocar el nombre, los -
-                     * apellidos y el correo electrónico del usuario en la pantalla -
-                     * del perfil respectivamente. */
+                    /* Aqui lo que se está haciendo es colocar el nombre, los apellidos y el correo -
+                     * electrónico del usuario(a) en la pantalla del perfil respectivamente. */
                     String Nombre = response.body().getNombre().toString().trim();
                     String Apellidos = response.body().getApellido_1().toString().trim() + " " + response.body().getApellido_2().toString().trim();
                     String Correo = response.body().getCorreo_Electronico().toString().trim();
@@ -583,13 +488,13 @@ public class PerfilFragment extends Fragment {
                     txtApellidos.setText(Apellidos);
                     txtCorreo.setText(Correo);
 
-                    /* Aqui lo que se está haciendo es colocar la imagen del perfil, pero -
-                     * siempre y cuando el usuario haya colocado una imagen, si no entonces -
-                     * en su lugar se pondra un logo de perfil por defecto.
+
+                    /* Aqui lo que se está haciendo es colocar la imagen del perfil, pero siempre -
+                     * y cuando el usuario(a) haya colocado una imagen, si no entonces en su lugar -
+                     * se pondra un logo de perfil por defecto.
                      *
-                     * Esto es asi porque en el registro no se pide una imagen como tal, de -
-                     * ahi que se pone aqui un try catch para detectar si esta nulo la imagen -
-                     * para luego hacer esa acción. */
+                     * Esto es asi porque en el registro no se pide una imagen como tal, de ahi que -
+                     * se pone aqui un try catch para detectar si esta nulo la imagen. */
                     try {
                         String FotoPerfil = response.body().getImagen_Perfil().toString().trim();
                         byte[] lista = Base64.decode(FotoPerfil, Base64.DEFAULT);
@@ -608,6 +513,7 @@ public class PerfilFragment extends Fragment {
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            perfilPermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
@@ -619,9 +525,6 @@ public class PerfilFragment extends Fragment {
                         txtApellidos.setVisibility(View.GONE);
                         txtCorreo.setVisibility(View.GONE);
 
-                        /* Esto es por si da un nulo el boton llamado: botonEditarPerfil, -
-                         * ya que es el que va a ejecutar lo de la selección de imagen.
-                         * Si no pasa eso, entonces simplemente seguira como los demás. */
                         Boolean validacion = botonEditarPerfil == null;
                         if (validacion != true) {
                             botonEditarPerfil.setVisibility(View.GONE);
@@ -637,7 +540,6 @@ public class PerfilFragment extends Fragment {
                         logitoPerfil.setImageResource(R.drawable.icono_contenido_no_disponible);
                         txtMensaje.setText(getString(R.string.ErrorFragment));
 
-                        /* Esto es para imprimir los mensajes de error. */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero en este momento no es posible ver la información debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -663,9 +565,6 @@ public class PerfilFragment extends Fragment {
                         txtApellidos.setVisibility(View.GONE);
                         txtCorreo.setVisibility(View.GONE);
 
-                        /* Esto es por si da un nulo el boton llamado: botonEditarPerfil, -
-                         * ya que es el que va a ejecutar lo de la selección de imagen.
-                         * Si no pasa eso, entonces simplemente seguira como los demás. */
                         Boolean validacion = botonEditarPerfil == null;
                         if (validacion != true) {
                             botonEditarPerfil.setVisibility(View.GONE);
@@ -696,24 +595,15 @@ public class PerfilFragment extends Fragment {
                 }
             }
 
-            /* Aqui es para saber si hubo un fallo en dar la respuesta -
-             * por parte del API. */
+
             @Override
             public void onFailure(Call<UsuarioEntitie> call, Throwable t) {
-                /* Sirve para imprimir el mensaje que se recibio anteriormente, -
-                 * y también para ver en que fallo en el API.
-                 *
-                 * NOTA: Este comando es para ver que fallo, el usuario no lo debe -
-                 * ver:
-                 * Toast.makeText(getActivity(), t.getLocalizedMessage(),
-                 * Toast.LENGTH_SHORT).show(); */
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 txtNombre.setVisibility(View.GONE);
                 txtApellidos.setVisibility(View.GONE);
                 txtCorreo.setVisibility(View.GONE);
 
-                /* Esto es por si da un nulo el boton llamado: botonEditarPerfil, -
-                 * ya que es el que va a ejecutar lo de la selección de imagen.
-                 * Si no pasa eso, entonces simplemente seguira como los demás. */
                 Boolean validacion = botonEditarPerfil == null;
                 if (validacion != true) {
                     botonEditarPerfil.setVisibility(View.GONE);
@@ -745,20 +635,19 @@ public class PerfilFragment extends Fragment {
     }
 
 
-    /* Metodo que sirve para cambiar la foto de perfil del usuario, -
-     * dentro de la aplicación móvil respectivamente. */
-    private void CambiarFotoPerfil(String correoUsuario, String token, Uri uri) {
+    /* Metodo que sirve para cambiar la foto de perfil del usuario(a), dentro de -
+     * la aplicación móvil respectivamente. */
+    private void CambiarFotoPerfil(String correoUsuario, String tokenAcceso, String tokenRefrescado, Uri uri) {
         try {
             /* Lo primero que hay que hacer es crear un InputStream y un ByteArrayOutputStream, -
-             * esto debido a que con el InputStream nos va a permitir leer los bytes (esto porque -
-             * el InputStream necesita un flujo de entrada de bytes), de ahí con ayuda del -
-             * getContentResolver nos va a permitir acceder al contenido del uri (que seria la ruta -
-             * de la imagen).
+             * esto debido a que con el InputStream nos va a permitir leer los bytes, de ahí con -
+             * ayuda del: "getContentResolver", nos va a permitir acceder al contenido del uri, -
+             * el cual es la ruta de la imagen.
              *
              * Ahora, con el ByteArrayOutputStream lo que nos servira es guardar los datos de esa uri -
              * de una forma automatica (o dinamica), y luego de eso, se podria obtener dichos datos por -
              * medio de un arreglo de bytes. Básicamente, esto es una cajita que nos guardara esos datos. */
-            InputStream lectorDatos = getActivity().getContentResolver().openInputStream(uri); //Genera error para el catch.
+            InputStream lectorDatos = getActivity().getContentResolver().openInputStream(uri);
             ByteArrayOutputStream cajita = new ByteArrayOutputStream();
 
             /* Luego, lo segundo seria ahora obtener esos datos del uri por medio del while, -
@@ -779,7 +668,7 @@ public class PerfilFragment extends Fragment {
 
             /* Luego, lo tercero seria ahora obtener esos datos como un arreglo de bytes, esto -
              * por medio de la variable: cajita, ya que en la documentación del ByteArrayOutputStream, -
-             * dicha clase contiene el comando: toByteArray(), el cual nos permite obtener esos datos -
+             * dicha clase contiene el comando: "toByteArray()", el cual nos permite obtener esos datos -
              * por medio de un arreglo (o lista) de tipo byte. Y una vez obtenido, se cierra la lectura -
              * del InputStream, por temas de buenas prácticas.
              *
@@ -808,42 +697,25 @@ public class PerfilFragment extends Fragment {
             RequestBody archivoImagen = RequestBody.create(imagenBase64, MediaType.parse("text/plain"));
             MultipartBody.Part fotoPerfil = MultipartBody.Part.createFormData("Imagen_Perfil",null, archivoImagen);
 
-            /* Aquí se llama la conexión del API. Además de indicarle -
-             * también que en este fragmento (y clase) se esta pidiendo -
-             * esa conexión del API como tal, de ahí el porque se esta -
-             * pasando lo que tiene la variable: "nombreActividad".
-             *
-             * NOTA: Se uso un getActivity() en la variable: "nombreActividad" -
-             * porque es la manera en la cual se puede saber cual es la actividad -
-             * que esta haciendo uso de los fragmentos (que este caso es el menu -
-             * principal), haciendo que la aplicacion puede saber donde se esta -
-             * haciendo el llamado. Osea una instancia de la clase. */
-            Activity nombreActividad = getActivity();
-            usuarioInterface = ConexionAPI.Conexion_API(nombreActividad);
 
-            /* Después de eso simplemente se hace la petición con el metodo respectivo, para -
-             * así poder enviar la nueva imagen y el token para que el API lo pueda recibir. -
-             * Esto por medio de la interfaz respectiva. */
-            Call<Boolean> fotoUsuario = usuarioInterface.cambiarFotoPerfil(fotoPerfil, token);
+            if(perfilPermitirTokenRefrescado == false) {
+                usuarioInterface = ConexionAPI.Conexion_API(getActivity(), false);
 
-            /* Aqui es cuando notamos si se pudo realizar o no el proceso, en este caso -
-             * el metodo PUT.
-             *
-             * Básicamente, con esto podemos ejecutar la petición anterior y además, también -
-             * podemos saber la posible respuesta que pudo brindar el API como tal. */
+            } else {
+                usuarioInterface = ConexionAPI.Conexion_API(getActivity(), true);
+            }
+
+            /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para actualizar la foto -
+             * de perfil del usuario(a) desde el API. */
+            Call<Boolean> fotoUsuario = usuarioInterface.cambiarFotoPerfil(fotoPerfil, tokenAcceso, tokenRefrescado);
+
             fotoUsuario.enqueue(new Callback<Boolean>() {
-
-                /* Aqui es para saber si hubo una respuesta por parte del API. */
                 @Override
                 public void onResponse(Call<Boolean> call, Response<Boolean> response) {
                     if (response.isSuccessful()) {
-                        /* Aqui lo que se está haciendo es mostrar un mensaje mencionando -
-                         * que se pudo cambiar la imagen, y después de eso simplemente se -
-                         * envia al metodo: MostrarDatosPerfil para que muestre todos los -
-                         * datos actualizados (en este caso la imagen de perfil). */
                         Toast.makeText(getActivity(), "¡La foto de perfil se cambio exitosamente!", Toast.LENGTH_LONG).show();
-                        MostrarDatosPerfil(correoUsuario, token);
 
+                        MostrarDatosPerfil(correoUsuario, tokenAcceso, tokenRefrescado);
                     } else {
                         try {
                             /* Esto permite leer el error del Body, de modo -
@@ -852,10 +724,10 @@ public class PerfilFragment extends Fragment {
                             int errorRaw = response.raw().code();
 
                             if(errorRaw == 401) {
+                                perfilPermitirTokenRefrescado = true;
                                 error = " Se finalizo la sesión de su cuenta.";
                             }
 
-                            /* Esto es para imprimir los mensajes de error. */
                             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                             construirAlerta.setIcon(R.drawable.icono_error);
                             construirAlerta.setMessage("Pero en este momento no es posible actualizar la información debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -892,17 +764,11 @@ public class PerfilFragment extends Fragment {
                     }
                 }
 
-                /* Aqui es para saber si hubo un fallo en dar la respuesta -
-                 * por parte del API. */
+
                 @Override
                 public void onFailure(Call<Boolean> call, Throwable t) {
-                    /* Sirve para imprimir el mensaje que se recibio anteriormente, -
-                     * y también para ver en que fallo en el API.
-                     *
-                     * NOTA: Este comando es para ver que fallo, el usuario no lo debe -
-                     * ver:
-                     * Toast.makeText(getActivity(), t.getLocalizedMessage(),
-                     * Toast.LENGTH_SHORT).show(); */
+                    /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                     * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                     AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                     construirAlerta.setIcon(R.drawable.icono_error);
                     construirAlerta.setMessage("Pero no es posible actualizar la información en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -918,8 +784,6 @@ public class PerfilFragment extends Fragment {
             });
 
         } catch (Exception error) {
-            /* Aqui lo que se hace es enviar un mensaje de error, esto por si llegara a suceder -
-             * algún imprevisto o algún error durante el cambio del perfil respectivamente. */
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
             construirAlerta.setMessage("Pero no es posible actualizar la información en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -935,9 +799,8 @@ public class PerfilFragment extends Fragment {
     }
 
 
-    /* Metodo que sirve para ver los permisos que la aplicación -
-     * móvil le ha solicitado al usuario para poder funcionar -
-     * respectivamente. */
+    /* Metodo que sirve para ver los permisos que la aplicación móvil le ha solicitado al usuario(a) -
+     * para poder funcionar correctamente. */
     private void VistaPermisos() {
         try {
             /* Aqui lo que se esta haciendo es primero realizar un intent, el cual, se le esta indicando -
@@ -946,7 +809,7 @@ public class PerfilFragment extends Fragment {
              *
              * Ahora, con el Uri, lo que se esta haciendo es indicar la ruta donde se encuentra la aplicación -
              * móvil, de modo que una vez hecho eso, simplemente se le coloca esa ruta al intentConfiguracionApp -
-             * y se ejecuta para que se lleve a los detalles de la aplicación. De forma que así el usuario pueda -
+             * y se ejecuta para que se lleve a los detalles de la aplicación. De forma que así el usuario(a) pueda -
              * revisar todos los permisos que solicita la aplicación móvil respectivamente. */
             Intent intentConfiguracionApp = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
             Uri rutaAplicacion = Uri.fromParts("package", getActivity().getPackageName(), null);
@@ -970,60 +833,57 @@ public class PerfilFragment extends Fragment {
     }
 
 
-    /* Metodo que sirve para que el usuario pueda cerrar sesión en -
-     * la aplicación móvil respectivamente. */
-    private void VistaCerrarSesion() {
+    /* Metodo que sirve para que el usuario(a) pueda cerrar sesión en la aplicación -
+     * móvil respectivamente. */
+    private void VistaCerrarSesion(String tokenAcceso, String tokenRefrescado) {
         try {
-            /* Lo primero seria acceder al archivo XML que tiene como nombre: -
-             * "Archivo_Autenticacion", esto de forma privada. Y, si sucede que no -
-             * esta creado, entonces el sistema lo crearia automaticamente. */
-            SharedPreferences archivoXML = getContext().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
-
-            /* Luego, lo segundo seria que en el archivo XML llamado: "Archivo_Autenticacion", -
-             * se elimine absolutamente todos los datos que ha guardado y que aplique dicha -
-             * eliminación.
-             *
-             * Después, simplemente se indica al MainActivity que se desactivo la sesión -
-             * de forma permanente, ya que asi se puede evitar que algún token no valido -
-             * se quede guardado en los SharedPreferences, de modo que así se mantenga -
-             * siempre limpio. */
-            archivoXML.edit().clear().apply();
-            MainActivity.botonActivado = false;
-
-            /* Esto es para resetear las variables que sirven para mostrar los mensajes de error, -
-             * más especificamente los que se encuentran en los métodos que validan los permisos -
-             * del usuario(a) respectivamente. */
-            //Administrativo:
+            /* Esto es para resetear todas aquellas variables que se estan utilizando -
+             * en los diferentes módulos de la aplicación móvil. Comenzando primero con -
+             * el módulo administrativo: */
             MenuFragment.mensajeMenuPrincipal = false;
             MenuFragment.mensajeNotificaciones = false;
-            MenuFragment.listaArchivoCompartido.clear();
+            MenuFragment.menuPermitirTokenRefrescado = false;
+
             mensajePerfil = false;
+
             CarnetVirtualFragment.mensajeCarnetVirtual = false;
+            CarnetVirtualFragment.carnetPermitirTokenRefrescado = false;
+
             AyudaFragment.mensajePermisosAyuda = false;
+            AyudaFragment.ayudaPermitirTokenRefrescado = false;
 
             //Control de Empleados:
             ControlEmpleadosActivity.mensajeControlEmpleados = false;
+            UsuarioEmpleadoActivity.usuarioEmpleado_PermitirTokenRefrescado = false;
+
             EmpleadoFragment.mensajeEmpleados = false;
+            EmpleadoFragment.empleadosPermitirTokenRefrescado = false;
+
             PermisoTiempoFragment.mensajePermisosTiempo = false;
+            PermisoTiempoFragment.permisosTiempo_PermitirTokenRefrescado = false;
+
             ControlSalarioFragment.mensajeSalarios = false;
+            ControlSalarioFragment.controlSalario_PermitirTokenRefrescado = false;
 
             //Reporteria:
             ReporteriaActivity.mensajeReporteria = false;
             ReporteUsuarioFragment.mensajeReportesUsuarios = false;
             ReporteUsuarioFragment.autorizacionMantenerReporte = false;
+            ReporteUsuarioFragment.reporteUsuarios_PermitirTokenRefrescado = false;
             ReporteUsuarioFragment.documentosPDF.clear();
             ReporteUsuarioFragment.respaldoReporteUsuario.clear();
             ReporteUsuarioFragment.contadorNumeroReporte = 0;
 
             ReportePermisoTiempoFragment.mensajeReportesTiempo = false;
             ReportePermisoTiempoFragment.autorizacionMantenerReporteTiempo = false;
+            ReportePermisoTiempoFragment.reporteTiempo_PermitirTokenRefrescado = false;
             ReportePermisoTiempoFragment.documentosPDFTiempo.clear();
             ReportePermisoTiempoFragment.respaldoReporteTiempo.clear();
             ReportePermisoTiempoFragment.contadorNumeroReporteTiempo = 0;
 
             ReporteSalarioFragment.mensajeReportesSalarios = false;
             ReporteSalarioFragment.autorizacionMantenerReporteSalarios = false;
+            ReporteSalarioFragment.reporteSalarios_PermitirTokenRefrescado = false;
             ReporteSalarioFragment.documentosPDFSalarios.clear();
             ReporteSalarioFragment.respaldoReporteSalario.clear();
             ReporteSalarioFragment.contadorNumeroReporteSalarios = 0;
@@ -1031,36 +891,153 @@ public class PerfilFragment extends Fragment {
             //Administración de Archivos:
             AdministracionArchivosActivity.mensajeAdministracionArchivo = false;
             ArchivoRecienteFragment.mensajeArchivoReciente = false;
+            ArchivoRecienteFragment.archivoPermitirTokenRefrescado = false;
+
             ArchivoRecienteCrearActivity.autorizacionArchivoCrear = false;
             ArchivoRecienteActualizarActivity.autorizacionArchivoActualizar = false;
             ArchivoRecienteActualizarActivity.segundaAutorizacion_ArchivoActualizar = false;
+
             HistorialArchivoFragment.mensajeHistorialArchivo = false;
+            HistorialArchivoFragment.historialPermitirTokenRefrescado = false;
 
-            //Esto sirve para eliminar el canal de notificaciones cuando el usuario cierra sesión:
-            NotificationManager manejadorNotificaciones =
-                    ContextCompat.getSystemService(getActivity(), NotificationManager.class);
+            ArchivoCompartidoFragment.mensajeArchivosCompartidos = false;
+            ArchivoCompartidoFragment.archivoCompartido_PermitirTokenRefrescado = false;
 
-            if(manejadorNotificaciones != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                manejadorNotificaciones.deleteNotificationChannel("Canal_RecepcionArchivo");
+            /* Esta validación sirve para distinguir entre si el usuario(a) tiene el token de acceso y -
+             * el token refrescado, o si unicamente tiene el token de acceso. De forma que así se evite -
+             * posibles errores (y confusiones) a la hora de cerrar sesión y limpiar el archivo XML que -
+             * contiene los tokens respectivamente. */
+            if(tokenAcceso != null && tokenRefrescado != null) {
+                if(perfilPermitirTokenRefrescado == false) {
+                    usuarioInterface = ConexionAPI.Conexion_API(getActivity(), false);
+
+                } else {
+                    usuarioInterface = ConexionAPI.Conexion_API(getActivity(), true);
+                }
+
+                /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para actualizar el token -
+                 * que contiene el usuario(a) desde el API antes de cerrar sesión. */
+                Call<Boolean> actualizarToken = usuarioInterface.actualizarTokenUsuario(tokenAcceso, tokenRefrescado);
+
+                actualizarToken.enqueue(new Callback<Boolean>() {
+                    @Override
+                    public void onResponse(Call<Boolean> call, Response<Boolean> response) {
+                        if (response.isSuccessful()) {
+                            /* Aqui lo que se esta haciendo es eliminar absolutamente todos los datos que -
+                             * ha guardado el archivo XML, que en este caso son los tokens del usuario(a), -
+                             * como también de resetear las variables responsables de mantener la sesión y -
+                             * de evitar que aparecia la pantalla del MainActivity, de forma que así se -
+                             * mantenga siempre limpio respectivamente. */
+                            SharedPreferences archivoXML = getContext().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+                            archivoXML.edit().clear().apply();
+
+                            MainActivity.botonActivado = false;
+                            MainActivity.botonMantenerSesion = false;
+                            perfilPermitirTokenRefrescado = false;
+
+                            //Esto sirve para eliminar el canal de notificaciones cuando el usuario(a) cierra sesión:
+                            NotificationManager manejadorNotificaciones = ContextCompat.getSystemService(getActivity(), NotificationManager.class);
+
+                            if(manejadorNotificaciones != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                manejadorNotificaciones.deleteNotificationChannel("Canal_RecepcionArchivo");
+                            }
+
+                            Intent intentPrincipal = new Intent(getActivity(), MainActivity.class);
+                            startActivity(intentPrincipal);
+
+                            /* NOTA: El finishAffinity, lo que permite es eliminar todas las pantallas -
+                             * que puedan estar activas dentro de la aplicación móvil. De forma que asi -
+                             * se mantenga la uniformidad y no afecte a la experiencia del usuario(a). */
+                            getActivity().finishAffinity();
+
+                        } else {
+                            try {
+                                /* Esto permite leer el error del Body, de modo -
+                                 * que sirva en el debug. */
+                                String error = response.errorBody().string();
+                                int errorRaw = response.raw().code();
+
+                                if(errorRaw == 401) {
+                                    perfilPermitirTokenRefrescado = true;
+                                }
+
+                                AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                                construirAlerta.setIcon(R.drawable.icono_error);
+                                construirAlerta.setMessage("Pero no fue posible cerrar la sesión de su cuenta en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
+                                        .setTitle("¡Lo sentimos!");
+
+                                construirAlerta.setNeutralButton("Ok.", new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialog, int which) {}});
+
+                                AlertDialog ejecutarMensaje = construirAlerta.create();
+                                ejecutarMensaje.show();
+
+                                /* Este sirve solo para el logcat:
+                                 * System.out.println(error); */
+                            } catch (Exception error) {
+                                /* El printStackTrace(), sirve para aspectos de depuración.
+                                 * Esto debido a que ayuda a entender donde y porque ocurrio -
+                                 * un error durante la ejecución del proyecto. En este caso -
+                                 * las excepciones respectivamente.
+                                 *
+                                 * error.printStackTrace(); */
+                                AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                                construirAlerta.setIcon(R.drawable.icono_error);
+                                construirAlerta.setMessage("Pero no fue posible cerrar la sesión de su cuenta en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
+                                        .setTitle("¡Lo sentimos!");
+
+                                construirAlerta.setNeutralButton("Ok.", new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialog, int which) {}});
+
+                                AlertDialog ejecutarMensaje = construirAlerta.create();
+                                ejecutarMensaje.show();
+                            }
+                        }
+                    }
+
+
+                    @Override
+                    public void onFailure(Call<Boolean> call, Throwable t) {
+                        /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                         * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                        construirAlerta.setIcon(R.drawable.icono_error);
+                        construirAlerta.setMessage("Pero no fue posible cerrar la sesión de su cuenta en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
+                                .setTitle("¡Lo sentimos!");
+
+                        construirAlerta.setNeutralButton("Ok.", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {}});
+
+                        AlertDialog ejecutarMensaje = construirAlerta.create();
+                        ejecutarMensaje.show();
+                    }
+                });
+
+            } else {
+                SharedPreferences archivoXML = getContext().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+                archivoXML.edit().clear().apply();
+
+                MainActivity.botonActivado = false;
+                MainActivity.botonMantenerSesion = false;
+                perfilPermitirTokenRefrescado = false;
+
+                NotificationManager manejadorNotificaciones = ContextCompat.getSystemService(getActivity(), NotificationManager.class);
+
+                if(manejadorNotificaciones != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    manejadorNotificaciones.deleteNotificationChannel("Canal_RecepcionArchivo");
+                }
+
+                Intent intentPrincipal = new Intent(getActivity(), MainActivity.class);
+                startActivity(intentPrincipal);
+                getActivity().finishAffinity();
             }
-
-            /* Esto solo seria si quisiera ver que pantalla es en el Debug.
-            Activity nombreActividad = getActivity();
-
-            //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
-            Intent intentPrincipal = new Intent(nombreActividad, MainActivity.class);
-            startActivity(intentPrincipal);
-            nombreActividad.finish(); */
-
-            //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
-            Intent intentPrincipal = new Intent(getActivity(), MainActivity.class);
-            startActivity(intentPrincipal);
-            getActivity().finishAffinity();
-
         } catch (Exception error) {
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
-            construirAlerta.setMessage("Pero no fue posible cerrar la sesión de su cuenta en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
+            construirAlerta.setMessage("Pero no fue posible cerrar la sesión de su cuenta en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico." + error)
                     .setTitle("¡Lo sentimos!");
 
             construirAlerta.setNeutralButton("Ok.", new DialogInterface.OnClickListener() {

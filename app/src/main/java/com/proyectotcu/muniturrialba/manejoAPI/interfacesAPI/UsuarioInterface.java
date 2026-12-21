@@ -16,86 +16,93 @@ import retrofit2.http.Part;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 
+
 public interface UsuarioInterface {
 
     // |===========| Metodos de tipo: GET |===========|
 
-    /* Metodo que sirve para traer el usuario deseado, -
-     * por medio del correo electronico. */
-    @GET("api/usuario/{correo}")
+    //Metodo que sirve para traer el usuario deseado(a), por medio del correo electrónico.
+    @GET("api/obtenerUsuario/{correo}")
     Call<UsuarioEntitie> obtenerUsuario (@Path("correo") String correo,
-                                         @Query("tokenAcceso") String jwtToken);
+                                         @Query("tokenAcceso") String tokenAcceso,
+                                         @Query("tokenRefrescado") String tokenRefrescado);
 
 
-    /* Metodo que sirve para obtener el codigo QR -
-     * para el carnet virtual respectivamente. */
+    //Metodo que sirve para obtener el código QR para el carnet virtual respectivamente.
     @GET("api/obtenerQR")
-    Call<String> obtenerCodigoQR(@Query("nombre") String nombre, @Query("apellidos") String apellidos,
-                                 @Query("correo")String correo, @Query("tokenAcceso") String jwtToken);
+    Call<String> obtenerCodigoQR(@Query("nombre") String nombre,
+                                 @Query("apellidos") String apellidos,
+                                 @Query("correo")String correo,
+                                 @Query("tokenAcceso") String tokenAcceso,
+                                 @Query("tokenRefrescado") String tokenRefrescado);
 
 
 
     // |===========| Metodos de tipo: POST |===========|
 
-    /* Metodo que sirve para que el usuario pueda iniciar -
-     * sesión respectivamente. */
+    //Metodo que sirve para que el usuario(a) pueda iniciar sesión respectivamente.
     @Headers("Content-Type: application/json")
-    @POST("api/iniciarsesion")
-    Call<JWTEntitie> iniciarSesion(@Body UsuarioEntitie usuarioEntitie);
+    @POST("api/iniciarSesion")
+    Call<JWTEntitie> iniciarSesion(@Body UsuarioEntitie usuarioEntitie,
+                                   @Query("respuestaOpcion") Boolean respuestaOpcion);
 
 
-    /* Metodo que sirve para registrar a un nuevo usuario -
-     * respectivamente. */
+    //Metodo que sirve para registrar a un nuevo usuario(a) respectivamente.
     @Headers("Content-Type: application/json")
     @POST("api/registrarUsuarios")
     Call<UsuarioEntitie> registrarUsuario(@Body UsuarioEntitie usuarioEntitie);
 
 
-    /* Metodo que sirve para crear a un nuevo usuario respectivamente. */
+    //Metodo que sirve para crear un nuevo usuario(a) respectivamente.
     @Headers("Content-Type: application/json")
     @POST("api/crearUsuarios")
     Call<UsuarioEntitie> crearUsuario(@Body UsuarioEntitie usuarioEntitie,
-                                      @Query("tokenAcceso") String jwtToken);
+                                      @Query("tokenAcceso") String tokenAcceso,
+                                      @Query("tokenRefrescado") String tokenRefrescado);
 
 
-    /* Metodo que sirve para enviar el correo electronico -
-     * del usuario que esta intentando recuperar la contra-
-     * seña y cuenta respectivamente. */
+    //Metodo que sirve para enviar el correo electrónico del usuario(a) respectivamente.
     @Headers("Content-Type: application/json")
-    @POST("api/enviarcorreo/{correo}")
+    @POST("api/enviarCorreo/{correo}")
     Call<Boolean> enviarCorreo(@Path("correo") String correo);
 
 
-    /* Metodo que sirve para enviar el codigo recibido -
-     * respectivamente. */
+    //Metodo que sirve para enviar el código de recuperación respectivamente.
     @Headers("Content-Type: application/json")
-    @POST("api/validarcodigo/{codigo}")
+    @POST("api/validarCodigo/{codigo}")
     Call<Boolean> enviarCodigo(@Path("codigo") String codigo);
 
 
 
     // |===========| Metodos de tipo: PUT |===========|
 
-    /* Metodo que sirve para que el usuario pueda actualizar -
-     * la contraseña de su cuenta respectivamente. */
+    //Metodo que sirve para que el usuario(a) pueda actualizar la contraseña respectivamente.
     @Headers("Content-Type: application/json")
-    @PUT("api/actualizarcontraseña")
+    @PUT("api/actualizarContraseña")
     Call<Boolean> actualizarContraseña(@Body ExtensionUsuarioEntitie extensionUsuarioEntitie);
 
 
-    /* Metodo que sirve para que el usuario pueda cambiar -
-     * la imagen de perfil respectivamente. */
+    //Metodo que sirve para que el usuario(a) pueda cambiar la imagen de perfil respectivamente.
     @Multipart
     @PUT("api/cambiarFoto")
     Call<Boolean> cambiarFotoPerfil(@Part MultipartBody.Part foto,
-                                    @Query("tokenAcceso") String jwtToken);
+                                    @Query("tokenAcceso") String tokenAcceso,
+                                    @Query("tokenRefrescado") String tokenRefrescado);
 
 
-    /* Metodo que sirve para que el usuario pueda actualizar -
-     * la contraseña de su cuenta respectivamente. */
+    //Metodo que sirve para actualizar el usuario(a) respectivamente.
     @Headers("Content-Type: application/json")
     @PUT("api/actualizarUsuario")
     Call<Boolean> actualizarUsuario(@Body UsuarioEntitie usuarioEntitie,
                                     @Query("cedula") String cedula,
-                                    @Query("tokenAcceso") String jwtToken);
+                                    @Query("correoElectronico") String correoElectronico,
+                                    @Query("tokenAcceso") String tokenAcceso,
+                                    @Query("tokenRefrescado") String tokenRefrescado);
+
+
+    //Metodo que sirve para actualizar el token del usuario(a) respectivamente.
+    @Headers("Content-Type: application/json")
+    @PUT("api/actualizarToken")
+    Call<Boolean> actualizarTokenUsuario(@Query("tokenAcceso") String tokenAcceso,
+                                         @Query("tokenRefrescado") String tokenRefrescado);
 }

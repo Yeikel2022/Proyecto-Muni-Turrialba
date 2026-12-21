@@ -51,6 +51,7 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Comparator;
 
+
 public class ReporteUsuarioEditarActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -59,7 +60,6 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
     //Variables globales:
     Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, TamañoLetraContenido, margenContenido, margenCheckBox,
             margenTop, paddingTopContenido, paddingStartContenido, paddingEndContenido;
-
     TextView campoNombreGuardado, campoApellidosGuardado, campoCedulaGuardado, campoCorreoGuardado, campoDepartamentoGuardado,
             campoRolGuardado, campoFechaCreacionGuardado, campoFechaInicioSesionGuardado, campoUltimaConexionGuardado;
 
@@ -68,8 +68,8 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
 
     TableRow filaGuardada;
     CheckBox campoCheckBoxGuardado;
-    Gson gson = new Gson();
 
+    Gson gson = new Gson();
     ArrayList<ExtensionInicioSesionEntitie> datosOrdenados = new ArrayList<>();
     ArrayList<ExtensionInicioSesionEntitie> ListaDatosRecorrido = new ArrayList<>();
     ArrayList<ExtensionInicioSesionEntitie> Lista_Usuarios = new ArrayList<>();
@@ -94,19 +94,20 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
         reporteUsuariosEditarBinding.txtMensajeEditarReportesUsuarios.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            //Obtiene la posible lista que fue enviada, ya sea desde ReporteUsuarioFragment o ReporteUsuarioInfoActivity.
+            /* Aqui lo que se hace es obtener la lista de datos, el documento PDF y el id de ese documento PDF -
+             * que fue seleccionado. */
             ListaDatosRecorrido = getIntent().getParcelableArrayListExtra("ListaDatos_DocumentoPDF_Seleccionado");
             documentoRecorrido = getIntent().getStringExtra("Documento_PDF_Seleccionado");
             idDocumentoRecorrido = getIntent().getStringExtra("idDocumento_PDF_Seleccionado");
 
             /* Si resulta que la tabla recorrida tiene un nulo como respuesta, eso quiere decir que, por parte de la clase: -
-             * ReporteUsuarioInfoActivity, no se confirmo otro registro sobre los inicios de sesión de los usuarios. Por lo -
-             * que entonces se colocaria en pantalla la lista original que el usuario habia hecho previamente.
+             * ReporteUsuarioInfoActivity, no se confirmo otro registro sobre los inicios de sesión. Por lo que entonces se -
+             * colocaria en pantalla la lista original que el usuario(a) habia hecho previamente.
              *
-             * NOTA: Esto se hace para evitar que en la siguiente validación, la variable: tablaRecorrida genere un error, porque -
-             * puede contener un nulo si no recibe nada por parte del intent. */
+             * NOTA: Esto se hace para evitar que en la siguiente validación la variable: ListaDatosRecorrido genere un error. */
             if(ListaDatosRecorrido == null) {
                 Type listaParseada = new TypeToken<ArrayList<ExtensionInicioSesionEntitie>>(){}.getType();
                 ArrayList<ExtensionInicioSesionEntitie> tablaOriginal = gson.fromJson(listaTemporal, listaParseada);
@@ -114,8 +115,8 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 datosOrdenados = tablaOriginal;
 
             } else {
-                /* Aqui significa que si la variable: Autorizacion contiene un true como respuesta, entonces quiere decir que -
-                 * el usuario habia confirmado con añadir otro registro a la lista, y este mismo llego a la variable: tablaRecorrida, -
+                /* Aqui significa que si la variable: Autorizacion contiene un true como respuesta, entonces quiere decir que el -
+                 * usuario(a) habia confirmado con añadir otro registro a la lista, y este mismo llego a la variable: ListaDatosRecorrido, -
                  * de forma que se realiza un parseo para obtener la lista previa y añadirla a esos nuevos datos, teniendo de esta -
                  * manera, la lista con los datos actualizados. */
                 if(Autorizacion != false) {
@@ -130,13 +131,20 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 datosOrdenados = ListaDatosRecorrido;
             }
 
+
+            /* Aqui lo que se esta haciendo es obtener el id y el documento PDF del reporte de usuario que el -
+             * usuario(a) habia seleccionado. Esto se hace porque cuando el usuario(a) esta o no agregando -
+             * nuevos datos a la lista, dicho id y documento desaparecen, de ahi el porque se hizo esta -
+             * validación respectivamente. */
             if(idDocumentoRecorrido == null && documentoRecorrido == null) {
                 Type listaParseada = new TypeToken<String>(){}.getType();
                 idDocumentoRecorrido = gson.fromJson(listaIdTemporal, listaParseada);
                 documentoRecorrido = gson.fromJson(listaDocumentoTemporal, listaParseada);
             }
 
-            //Aqui ordena los datos de forma alfabetica:
+
+            /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+             * del nombre y mostrar los datos. */
             datosOrdenados.sort(new Comparator<ExtensionInicioSesionEntitie>() {
                 @Override
                 public int compare(ExtensionInicioSesionEntitie o1, ExtensionInicioSesionEntitie o2) {
@@ -146,6 +154,8 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
 
             MostrarContenidoReporte();
 
+
+            //Aqui se definen los botones de seleccionar un usuario(a), editar y eliminar respectivamente:
             reporteUsuariosEditarBinding.btnSeleccionarUsuarioEmpleadoEditarReportesUsuarios.setOnClickListener(v -> VistaOtroRegistro());
             reporteUsuariosEditarBinding.btnEditarReporteUsuario.setOnClickListener(v ->  {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteUsuarioEditarActivity.this);
@@ -170,7 +180,9 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 AlertDialog ejecutarMensaje = construirAlerta.create();
                 ejecutarMensaje.show();
             });
-            reporteUsuariosEditarBinding.btnEliminarReporteUsuario.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteUsuarioEditarActivity.this);
+
+            reporteUsuariosEditarBinding.btnEliminarReporteUsuario.setOnClickListener(v -> {
+                AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteUsuarioEditarActivity.this);
                 construirAlerta.setIcon(R.drawable.icono_eliminar);
                 construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar estos datos del usuario(a) de forma permanente?")
                         .setTitle("Eliminar Datos Usuario(a).");
@@ -220,11 +232,12 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                //Esto se hace para evitar problemas, además de ser una buena práctica.
+                /* Se resetean estas variables para evitar posibles enredos, y también porque es -
+                 * una buena práctica. */
                 if(ListaDatosRecorrido != null) {
                     ListaDatosRecorrido.clear();
                 }
@@ -242,20 +255,18 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 listaDocumentoTemporal = null;
                 Autorizacion = false;
 
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
                 Intent intentEditarReporte = new Intent(ReporteUsuarioEditarActivity.this, ReporteriaActivity.class);
 
-                //Le indica que ejecute el hipervinculo.
                 startActivity(intentEditarReporte);
 
-                /* Sirve para evitar que el usuario se regrese después.
-                 * Esto por temas de buenas prácticas. */
                 finish();
             }
         });
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -273,15 +284,19 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para mostrar todos los inicios de sesión dentro de la aplicación -
+     * móvil respectivamente. */
     private void MostrarContenidoReporte() {
         try {
+            //Se resetean las variables:
             reporteUsuariosEditarBinding.tblTablaEditarReporteUsuario.removeAllViews();
 
+            /* Aqui se valida si la lista tiene los inicios de sesión que el usuario(a) estuvo -
+             * agregando, si no entonces simplemente mostrara el diseño que se coloco por defecto. */
             if(datosOrdenados.isEmpty()) {
                 reporteUsuariosEditarBinding.tblTablaEditarReporteUsuario.addView(reporteUsuariosEditarBinding.tbrPrimeraFilaEditarReporteUsuario);
             }
 
-            //Aqui se encarga de mostrar los datos que el usuario selecciono:
             for (ExtensionInicioSesionEntitie extensionInicioSesionEntitie : datosOrdenados) {
                 filaGuardada = new TableRow(ReporteUsuarioEditarActivity.this);
                 filaGuardada.setBackground(ReporteUsuarioEditarActivity.this.getDrawable(R.drawable.border_table));
@@ -315,7 +330,6 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 parametrosContenido.setMarginStart(margenContenido);
                 parametrosCheckBox.setMarginStart(margenCheckBox);
                 parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                 String Nombre = extensionInicioSesionEntitie.getNombre().trim();
                 String Apellidos = extensionInicioSesionEntitie.getApellido_1().trim() + " " + extensionInicioSesionEntitie.getApellido_2().trim();
@@ -435,7 +449,6 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 campoUltimaConexionGuardado.setTextColor(Color.BLACK);
                 campoUltimaConexionGuardado.setTextSize(TamañoLetraContenido);
 
-
                 filaGuardada.addView(campoCheckBoxGuardado);
                 filaGuardada.addView(campoNombreGuardado);
                 filaGuardada.addView(campoApellidosGuardado);
@@ -479,11 +492,14 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para editar un reporte de usuario dentro de la aplicación -
+     * móvil respectivamente. */
     private void ActualizarReporte() {
         try {
             ExtensionInicioSesionEntitie datoSeleccionado = null;
 
-            //En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: "Lista_Usuarios".
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los inicios de -
+             * sesión para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             for(int i = 0; i < reporteUsuariosEditarBinding.tblTablaEditarReporteUsuario.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) reporteUsuariosEditarBinding.tblTablaEditarReporteUsuario.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -497,8 +513,8 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
 
 
             /* Una vez que llega aqui, se empezara a configurar y crear un documento PDF con los datos seleccionados.
-             * Eso si, dicho documento seria de forma temporal, esto porque el usuario debe tener la opción de si querer -
-             * descargar ese documento o no. */
+             * Eso si, dicho documento seria de forma temporal, esto porque el usuario(a) debe tener la opción de si -
+             * querer descargar ese documento o no. */
             if(datoSeleccionado != null) {
 
                 /* |=============================| Creación de variables: |=============================| */
@@ -528,14 +544,14 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
 
                 /* Esta medida está relacionada principalmente para saber si es necesario crear nuevas páginas en el -
                  * documento, esto por medio de una suma constante que involucra a las variables: "posicionY_Actual" -
-                 * y "alturaCelda", esto para poder determinar en una condición, si es necesario realizar otra página -
-                 * para colocar la información restante. Además se utiliza también para que la tabla y su información -
-                 * puedan estar en orden respectivamente.
+                 * y "alturaCeldaActual", esto para poder determinar en una condición, si es necesario realizar otra -
+                 * página para colocar la información restante. Además se utiliza también para que la tabla y su -
+                 * información puedan estar en orden respectivamente.
                  *
                  * NOTA: Si bien se coloca esta suma: "posicionY_Actual += alturaCelda" después de cada for, esta -
-                 * no serviria de nada sin esta validación: "posicionY_Actual + alturaCelda > alturaPagina" (y lo -
-                 * mismo seria al reves), por lo que esos dos códigos son importantes para que el metodo pueda saber -
-                 * cuando es necesario crear una nueva hoja o no respectivamente. */
+                 * no serviria de nada sin esta validación: "posicionY_Actual + alturaCeldaActual > alturaPagina" -
+                 * (y lo mismo seria al revés), por lo que esos dos códigos son importantes para que el metodo -
+                 * pueda saber cuando es necesario crear una nueva hoja o no respectivamente. */
                 int posicionY_Actual = 5;
 
                 /* Esta medida está relacionada a la posición de la tabla, tal como la variable: "margenY_Superior", -
@@ -544,7 +560,7 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                  *
                  * Además, a diferencia de la variable: "margenY_Superior", este es tomanda en cuenta en TODOS los -
                  * procesos para colocar y ordenar la información, tanto para los encabezados, como de los datos que -
-                 * el usuario haya seleccionado previamente. */
+                 * el usuario(a) haya seleccionado previamente. */
                 int margenX_Izquierdo = 5;
 
                 /* Esta medida está relacionada a la posición de la tabla, más especificamente, este sirve para la primera -
@@ -552,7 +568,6 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                  * "posicionY_Actual", pueda tener una referencia para colocar ordenadamente la información. Además, se -
                  * coloco un 5 para que estuviera lo más cercano a la parte de arriba de la hoja al cual se va a situar. */
                 int margenY_Superior = 5;
-
 
                 ByteArrayOutputStream lectorArchivo = new ByteArrayOutputStream();
                 PdfDocument reportePDF = new PdfDocument();
@@ -575,8 +590,9 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 brochaTitulo.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
                 constructorGraficoIntroductoria.drawText("Reporte de Usuario", 480, 200, brochaTitulo);
 
-                String descripcion = "Saludos estimados(as). \nEste documento corresponde a un reporte sobre los inicios de sesión que son pertene- cientes a " +
-                        "los usuarios(as) que utilizan la aplicación móvil de la municipalidad de Turrialba, los cuales están desglosados a partir de las siguientes tablas.";
+                String descripcion = "Saludos estimados(as). \nEste documento corresponde a un reporte sobre los inicios de sesión que son -" +
+                        "\npertenecientes a los usuarios(as) que utilizan la aplicación móvil de la munici-" +
+                        "\npalidad de Turrialba, los cuales están desglosados a partir de las siguientes tablas.";
 
                 StaticLayout plantillaIntroductoria = StaticLayout.Builder
                         .obtain(descripcion, 0, descripcion.length(), textoDescriptivo, largoPagina)
@@ -642,9 +658,9 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
 
                 posicionY_Actual += alturaCeldaActual;
 
-                /* Este for se encarga de obtener todos los datos que selecciono el usuario -
-                 * que están dentro de una lista, para que así se puedan colocar dentro de -
-                 * una tabla con otro for respectivamente. */
+                /* Este for se encarga de obtener todos los datos que selecciono el usuario(a) -
+                 * que están dentro de una lista, para que así se puedan colocar dentro de una -
+                 * tabla con otro for respectivamente. */
                 for(int b = 0; b < Lista_Usuarios.size(); b++) {
                     ExtensionInicioSesionEntitie registro = Lista_Usuarios.get(b);
 
@@ -665,20 +681,19 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                             Rol, FechaCreacion, FechaInicioSesion, UltimaConexion
                     };
 
-                    /* Esta validación sirve para saber, si la posición actual de Y (que esta -
-                     * relacionada aqui con la información), es mayor a la altura de la página, -
-                     * quiere decir que se necesita hacer otra página para poder seguir colocando -
-                     * la información que hace falta respectivamente. Además, la razón por la cual -
-                     * la variable: "posicionY_Actual", esta sumando otra vez la altura de la celda, -
-                     * es porque dicha suma permite evitar que la información pueda sobrepasarse del -
-                     * limite de una página. Por ejemplo:
+                    /* Esta validación sirve para saber, si la posición actual de Y (que esta relacionada aqui con la información), -
+                     * es mayor a la altura de la página, entonces quiere decir que se necesita hacer otra página para poder seguir -
+                     * colocando la información que hace falta respectivamente. Además, la razón por la cual la variable: -
+                     * "posicionY_Actual", esta sumando otra vez la altura de la celda actual, es porque dicha suma permite evitar -
+                     * que la información pueda sobrepasarse del limite de una página.
                      *
-                     * Digamos que el usuario ha selecionado 30 datos sobre los inicios de sesión y presiono el botón de confirmar, -
-                     * en ese momento, el sistema haria el proceso con total normalidad. Sin embargo, si no contara con que la posicion -
-                     * Y actual sume la altura de la celda, y solo fuera esta validación: "posicionY_Actual > alturaPagina", la aplicación -
-                     * seguiria colocando los datos en las tablas y en un punto, los datos restantes se estarian colocando fuera de los limites -
-                     * que contenia dicha página (o hoja), haciendo que se pierda esa información. Por esa razón, es que es necesario sumar otra -
-                     * vez la posición Y actual con la altura de la celda respectivamente. */
+                     * Por ejemplo:
+                     * Digamos que el usuario(a) ha selecionado 30 datos sobre los inicios de sesión y presiono el botón de confirmar, en ese -
+                     * momento, el sistema haria el proceso con total normalidad. Sin embargo, si no contara con que la posicion Y actual sume -
+                     * la altura de la celda, y solo fuera esta validación: "posicionY_Actual > alturaPagina", la aplicación seguiria colocando -
+                     * los datos en las tablas y en un punto, los datos restantes se estarian colocando fuera de los limites que contenia dicha -
+                     * página (o hoja), haciendo que se pierda esa información. Por esa razón, es que es necesario sumar otra vez la posición Y -
+                     * actual con la altura de la celda actual respectivamente. */
                     if(posicionY_Actual + alturaCeldaActual > alturaPagina) {
                         reportePDF.finishPage(pagina);
                         numeroPagina++;
@@ -720,7 +735,7 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                         posicionY_Actual += alturaCeldaActual;
                     }
 
-                    /* Este for se encarga de colocar todos los datos que selecciono el usuario -
+                    /* Este for se encarga de colocar todos los datos que selecciono el usuario(a) -
                      * dentro de la tabla que se esta creando. */
                     for(int d = 0; d < Datos.length; d++) {
                         int izquierda = margenX_Izquierdo + d * anchoCelda;
@@ -763,9 +778,8 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                  * para así tenerlo almacenado de forma temporal respectivamente. */
                 File archivoPDF = new File(getCacheDir(), "Temporal-Reporte-Usuarios-MuniTurrialba-Actualizado-" + numero + ".pdf");
 
-
                 /* Aqui lo que se esta haciendo es crear un lector para poder acceder a dicho archivo que se creo -
-                 * anteriormente. Y luego de eso, con dicho lector se podra colocar la información (que son los -
+                 * anteriormente. Y luego de eso, con dicho lector se podrá colocar la información (que son los -
                  * bytes) sobre el documento PDF. Además se cierra para evitar problemas y por buenas prácticas. */
                 FileOutputStream lectorArchivoTemporal = new FileOutputStream(archivoPDF);
                 lectorArchivoTemporal.write(bytesArchivoPDF);
@@ -775,20 +789,26 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                  * al documento PDF, esto por medio del comando: FileProvider.getUriForFile, el cual nos permitira acceder a -
                  * la ruta exacta de donde esta el archivo que contiene ese documento PDF.
                  *
-                 * NOTA: Ahora, cabe aclarar que el getPackageName() + ".provider" es para tener el permiso y el acceso a esa ruta, -
-                 * el cual funciona gracias a la configuración que se realizo en el manifest llamado: <provider>. Además, es -
-                 * necesario crear un archivo XML para colocar las rutas, en este caso para el cache. Ahora, si resulta que -
+                 * NOTA: Ahora, cabe aclarar que el getPackageName() + ".provider" es para tener el permiso y el acceso a esa -
+                 * ruta, el cual funciona gracias a la configuración que se realizo en el manifest llamado: <provider>. Además, -
+                 * es necesario crear un archivo XML para colocar las rutas, en este caso para el cache. Ahora, si resulta que -
                  * uno de esos dos no esta, entonces no se podria realizar este proceso respectivamente. */
                 Uri uriActualizado = FileProvider.getUriForFile(this, getPackageName() + ".provider", archivoPDF);
 
-                /* Luego de eso, simplemente se usa un intent para llevar ese URI hacia a: ReporteUsuarioFragment. */
-                Intent intentActualizarReporte = new Intent(ReporteUsuarioEditarActivity.this, ReporteriaActivity.class);
 
+                //Luego de eso, simplemente se usa un intent para llevar ese URI hacia a: ReporteUsuarioFragment.
+                Intent intentActualizarReporte = new Intent(ReporteUsuarioEditarActivity.this, ReporteriaActivity.class);
                 intentActualizarReporte.putExtra("Documento_PDF", uriActualizado.toString());
                 intentActualizarReporte.putParcelableArrayListExtra("DocumentoPDF_Y_ListaDatos", Lista_Usuarios);
                 intentActualizarReporte.putExtra("idDocumento", idDocumentoRecorrido.trim());
                 intentActualizarReporte.putExtra("Seccion_A_Mostrar", "Usuarios");
 
+
+                /* Aqui lo que se esta haciendo es recorrer toda la lista de los datos utilizados para generar (o modificar) -
+                 * los inicios de sesión de los usuarios(as), de forma que ahora se valide cual de todos ellos es el que -
+                 * coincide con el reporte de usuario que habia sido seleccionado para actualizarse. De modo que ahora se -
+                 * pueda eliminar ese antiguo documento y lista de datos para evitar una confunsión a la hora de llevar -
+                 * el reporte actualizado con su lista de datos hacia la clase: ReporteUsuarioFragment respectivamente. */
                 ReporteUsuarioEntitie listaEliminar = null;
                 ExtensionReporteUsuarioEntitie datoEliminar = null;
 
@@ -811,7 +831,9 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 respaldoReporteUsuario.remove(datoEliminar);
                 documentosPDF.remove(listaEliminar);
 
-                //Esto se hace para evitar problemas, además de ser una buena práctica.
+
+                /* Se resetean estas variables para evitar posibles enredos, y también porque es -
+                 * una buena práctica. */
                 if(ListaDatosRecorrido != null) {
                     ListaDatosRecorrido.clear();
                 }
@@ -869,12 +891,16 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para eliminar los inicios de sesión del reporte dentro de la aplicación -
+     * móvil respectivamente. */
     private void EliminarReporte() {
         try {
             Integer cantidadChecks = 0;
             ExtensionInicioSesionEntitie datoSeleccionado = null;
             ArrayList<ExtensionInicioSesionEntitie> datosEliminar = new ArrayList<>();
 
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los inicios de -
+             * sesión para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             for(int i = 0; i < reporteUsuariosEditarBinding.tblTablaEditarReporteUsuario.getChildCount(); i++) {
                 TableRow reportesDatos = (TableRow) reporteUsuariosEditarBinding.tblTablaEditarReporteUsuario.getChildAt(i);
                 CheckBox seleccionReportes = (CheckBox) reportesDatos.getChildAt(0);
@@ -887,7 +913,7 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 }
             }
 
-
+            //Aqui valida si realmente el usuario(a) selecciono los inicios de sesión que quiere eliminar.
             if(cantidadChecks != 0 && datoSeleccionado != null) {
                 for(int i = 0; i < datosEliminar.size(); i++) {
                     datosOrdenados.remove(datosEliminar.get(i));
@@ -908,6 +934,7 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 AlertDialog ejecutarMensaje = construirAlerta.create();
                 ejecutarMensaje.show();
             }
+
         } catch (Exception error) {
             reporteUsuariosEditarBinding.txtTituloEditarUsuarios.setVisibility(GONE);
             reporteUsuariosEditarBinding.hsvScrollHorizontalEditarReporteUsuario.setVisibility(GONE);
@@ -937,14 +964,15 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para añadir un nuevo registro de inicio de sesión respectivamente.
     private void VistaOtroRegistro() {
         try {
             ExtensionInicioSesionEntitie datoSeleccionado = null;
             ArrayList<ExtensionInicioSesionEntitie> Lista_Usuarios_Temporal = new ArrayList<>();
 
-            /* En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: -
-             * "Lista_Usuarios_Temporal", el cual contiene la lista original previo a los nuevos datos que el -
-             * usuario podria añadir. */
+            /* Aqui lo que esta haciendo es buscar y guardar todos los datos seleccionados dentro de una lista llamada: -
+             * "Lista_Usuarios_Temporal", el cual contiene la lista original previo a los nuevos datos que el usuario(a) -
+             * podria añadir. */
             for(int i = 0; i < reporteUsuariosEditarBinding.tblTablaEditarReporteUsuario.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) reporteUsuariosEditarBinding.tblTablaEditarReporteUsuario.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -958,8 +986,8 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
 
 
             if(datoSeleccionado != null) {
-                /* Se transforma esa lista original en un Json para que se guarde en la variable estatica: listaTemporal, -
-                 * para así contener dichos datos y evitar que se pierdan. */
+                /* Se transforma esa lista original en un Json para que se guarde en la variable estatica conocida como: -
+                 * "listaTemporal", esto con el próposito de contener dichos datos y evitar que se pierdan. */
                 listaTemporal = null;
                 listaIdTemporal = null;
                 listaDocumentoTemporal = null;
@@ -968,7 +996,8 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 listaIdTemporal = gson.toJson(idDocumentoRecorrido);
                 listaDocumentoTemporal = gson.toJson(documentoRecorrido);
 
-                //Esto se hace para evitar problemas, además de ser una buena práctica.
+                /* Se resetean estas variables para evitar posibles enredos, y también porque es -
+                 * una buena práctica. */
                 if(ListaDatosRecorrido != null) {
                     ListaDatosRecorrido.clear();
                 }
@@ -977,7 +1006,6 @@ public class ReporteUsuarioEditarActivity extends AppCompatActivity {
                 Lista_Usuarios.clear();
                 Autorizacion = false;
 
-                //Aqui debe llevarlo a otra vista.
                 Intent intentOtroRegistro = new Intent(ReporteUsuarioEditarActivity.this, ReporteUsuarioInfoActivity.class);
 
                 intentOtroRegistro.putExtra("Tipo_De_Accion", "Editar_ReporteUsuario");

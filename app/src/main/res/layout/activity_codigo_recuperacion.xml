@@ -11,7 +11,6 @@
         android:id="@+id/id_img_bienvenidaCodigoRecuperacion"
         android:layout_width="348dp"
         android:layout_height="207dp"
-        android:layout_marginTop="32dp"
         android:background="@drawable/logito6"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.476"
@@ -91,7 +90,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_CodigoRecuperacion"
-        android:layout_width="185dp"
+        android:layout_width="195dp"
         android:layout_height="63dp"
         android:layout_marginStart="123dp"
         android:layout_marginEnd="123dp"
@@ -130,29 +129,11 @@
 
     <TextView
         android:id="@+id/txt_DerechosCopy"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
         android:fontFamily="sans-serif"
-        android:text="© Copyright - Municipalidad de Turrialba."
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
-        android:textColor="@color/black"
-        android:textSize="18sp"
-        android:textStyle="bold|italic"
-        android:typeface="normal"
-        app:layout_constraintBottom_toTopOf="@+id/txt_DerechosCopy1"
-        app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintVertical_bias="0.65" />
-
-    <TextView
-        android:id="@+id/txt_DerechosCopy1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:fontFamily="sans-serif"
-        android:text="Todos los derechos reservados."
+        android:text="@string/DerechosAutor"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -161,7 +142,7 @@
         android:typeface="normal"
         app:layout_constraintBottom_toBottomOf="@+id/id_VistaDerechosCopy"
         app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintHorizontal_bias="0.495"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy" />
+        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
+        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

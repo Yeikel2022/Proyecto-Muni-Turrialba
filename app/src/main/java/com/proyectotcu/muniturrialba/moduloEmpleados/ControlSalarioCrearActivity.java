@@ -32,6 +32,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class ControlSalarioCrearActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -42,7 +43,7 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
            fechaEntregaIngresado, salarioIngresada, descripcionIngresada;
 
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+    //Interfaz que contiene los métodos de la entidad salario.
     SalarioInterface salarioInterface;
 
 
@@ -62,29 +63,38 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
         salariosCrearBinding.txtMensajeCrearSalarios.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            SharedPreferences archivoXML = getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. */
+            SharedPreferences archivoXML = getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
 
+            /* Aqui lo que se hace es mostrar los datos que tiene el empleado(a) que fue seleccionado -
+             * anteriormente. */
             Intent recuperarUsuarioEmpleado = getIntent();
-
             nombreRecorrido = recuperarUsuarioEmpleado.getStringExtra("Nombre");
             apellidosRecorrido = recuperarUsuarioEmpleado.getStringExtra("Apellidos");
             edadRecorrido = recuperarUsuarioEmpleado.getStringExtra("Edad");
             cedulaRecorrido = recuperarUsuarioEmpleado.getStringExtra("Cedula");
             departamentoRecorrido = recuperarUsuarioEmpleado.getStringExtra("Departamento");
 
+
+            /* Aqui lo que se hace es colocar la información del empleado(a) en sus respectivos -
+             * campos. */
             salariosCrearBinding.txtNombreSalariosCrear.setText(nombreRecorrido);
             salariosCrearBinding.txtApellidosSalariosCrear.setText(apellidosRecorrido);
             salariosCrearBinding.txtEdadSalariosCrear.setText(edadRecorrido);
             salariosCrearBinding.txtCedulaSalariosCrear.setText(cedulaRecorrido);
             salariosCrearBinding.txtDepartamentoSalariosCrear.setText(departamentoRecorrido);
 
+
+            //Aqui se definen los botones de seleccionar un empleado(a) y crear respectivamente:
             salariosCrearBinding.btnSeleccionarUsuarioEmpleadoSalarios.setOnClickListener(v -> VistaUsuarioEmpleado());
-            salariosCrearBinding.btnCrearSalario.setOnClickListener(v -> CrearNuevoSalario(tokenGuardado));
+            salariosCrearBinding.btnCrearSalario.setOnClickListener(v -> CrearNuevoSalario(tokenAccesoGuardado, tokenRefrescadoGuardado));
 
         } catch (Exception error) {
             salariosCrearBinding.txtTituloCrearSalarios.setVisibility(GONE);
@@ -121,7 +131,7 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -137,7 +147,9 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
     }
 
 
-    private void CrearNuevoSalario(String tokenUsuario) {
+    /* Metodo que sirve para crear un registro de salario dentro de la aplicación -
+     * móvil respectivamente. */
+    private void CrearNuevoSalario(String tokenAcceso, String tokenRefrescado) {
         fechaEntregaIngresado = salariosCrearBinding.edtxtFechaEntregaSalariosCrear.getText().toString().trim();
         salarioIngresada = salariosCrearBinding.edtxtSalarioCrear.getText().toString().trim();
         descripcionIngresada = salariosCrearBinding.edtxtDescripcionSalariosCrear.getText().toString().trim();
@@ -146,19 +158,32 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
                 departamentoRecorrido, fechaEntregaIngresado, salarioIngresada, descripcionIngresada);
 
         if(respuestaValidacion != false) {
-            salarioInterface = ConexionAPI.Conexion_API_Salario(this);
 
+            /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+             * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+             * como tal el que se debe de usar en primera instancia es el token de acceso. */
+            if(ControlSalarioFragment.controlSalario_PermitirTokenRefrescado == false) {
+                salarioInterface = ConexionAPI.Conexion_API_Salario(this, false);
+
+            } else {
+                salarioInterface = ConexionAPI.Conexion_API_Salario(this, true);
+            }
+
+            /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para crear el salario -
+             * desde el API. */
             SalarioEntitie salarioEntitie = new SalarioEntitie(fechaEntregaIngresado, Double.parseDouble(salarioIngresada), descripcionIngresada);
 
-            Call<SalarioEntitie> crearNuevopermisoTiempo = salarioInterface.crearSalarios(salarioEntitie, cedulaRecorrido, tokenUsuario);
+            Call<SalarioEntitie> crearNuevoSalario = salarioInterface.crearSalarios(salarioEntitie, cedulaRecorrido, tokenAcceso, tokenRefrescado);
 
-            crearNuevopermisoTiempo.enqueue(new Callback<SalarioEntitie>() {
+            crearNuevoSalario.enqueue(new Callback<SalarioEntitie>() {
                 @Override
                 public void onResponse(Call<SalarioEntitie> call, Response<SalarioEntitie> response) {
                     if (response.isSuccessful()) {
                         Toast.makeText(ControlSalarioCrearActivity.this,
                                 "¡El nuevo registro del salario se creo exitosamente!", Toast.LENGTH_SHORT).show();
 
+                        /* Se resetean las variables globales. Esto por temas de -
+                         * buenas prácticas. */
                         nombreRecorrido = null;
                         apellidosRecorrido = null;
                         edadRecorrido = null;
@@ -172,10 +197,13 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
                         VistaRegreso();
                     } else {
                         try {
+                            /* Esto permite leer el error del Body, de modo -
+                             * que sirva en el debug. */
                             String error = response.errorBody().string();
                             int errorRaw = response.raw().code();
 
                             if(errorRaw == 401) {
+                                ControlSalarioFragment.controlSalario_PermitirTokenRefrescado = true;
                                 error = " Se finalizo la sesión de su cuenta.";
                             }
 
@@ -191,7 +219,15 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
                             AlertDialog ejecutarMensaje = construirAlerta.create();
                             ejecutarMensaje.show();
 
+                            /* Este sirve solo para el logcat:
+                             * System.out.println(error); */
                         } catch (Exception error) {
+                            /* El printStackTrace(), sirve para aspectos de depuración.
+                             * Esto debido a que ayuda a entender donde y porque ocurrio -
+                             * un error durante la ejecución del proyecto. En este caso -
+                             * las excepciones respectivamente.
+                             *
+                             * error.printStackTrace(); */
                             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ControlSalarioCrearActivity.this);
                             construirAlerta.setIcon(R.drawable.icono_error);
                             construirAlerta.setMessage("Pero no es posible crear el registro del salario en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -210,6 +246,8 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
 
                 @Override
                 public void onFailure(Call<SalarioEntitie> call, Throwable t) {
+                    /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                     * Toast.makeText(ControlSalarioCrearActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                     AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ControlSalarioCrearActivity.this);
                     construirAlerta.setIcon(R.drawable.icono_error);
                     construirAlerta.setMessage("Pero no es posible crear el registro del salario en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -227,6 +265,7 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para validar los datos del registro de salario respectivamente.
     private boolean ValidarSalario(String nombreUsuario, String apellidosUsuario, String edadUsuario, String cedulaUsuario,
                                    String departamentoUsuario, String fechaEntrega, String salario, String descripcion) {
         try {
@@ -283,7 +322,8 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
             }
 
 
-            Pattern patronSalario = Pattern.compile("^\\d+(\\.\\d{2})?$");
+            //Aqui lo se hace es validar si el salario tiene dos o un digito respectivamente.
+            Pattern patronSalario = Pattern.compile("^\\d+(\\.\\d{1,2})?$");
             Matcher compararSalario = patronSalario.matcher(salario);
             if (salario.isEmpty() || !compararSalario.matches()) {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ControlSalarioCrearActivity.this);
@@ -338,17 +378,7 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
     }
 
 
-    private void VistaRegreso() {
-        Intent intentControlSalario = new Intent(ControlSalarioCrearActivity.this, ControlEmpleadosActivity.class);
-
-        intentControlSalario.putExtra("Seccion_A_Mostrar", "Control_Salario");
-
-        startActivity(intentControlSalario);
-
-        finish();
-    }
-
-
+    //Metodo que sirve para añadir un nuevo empleado(a) respectivamente.
     private void VistaUsuarioEmpleado() {
         Intent intentUsuarioEmpleado = new Intent(ControlSalarioCrearActivity.this, UsuarioEmpleadoActivity.class);
 
@@ -356,6 +386,19 @@ public class ControlSalarioCrearActivity extends AppCompatActivity {
         intentUsuarioEmpleado.putExtra("Regresar", "Salario");
 
         startActivity(intentUsuarioEmpleado);
+
+        finish();
+    }
+
+
+    /* Metodo que sirve para llevar el usuario(a) de regreso al fragmento de control -
+     * de salario respectivamente. */
+    private void VistaRegreso() {
+        Intent intentControlSalario = new Intent(ControlSalarioCrearActivity.this, ControlEmpleadosActivity.class);
+
+        intentControlSalario.putExtra("Seccion_A_Mostrar", "Control_Salario");
+
+        startActivity(intentControlSalario);
 
         finish();
     }

@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     tools:context=".index.CarnetVirtualFragment">
 
-    <!-- TODO: Update blank fragment layout -->
     <ImageView
         android:id="@+id/id_Vistabienvenida"
         android:layout_width="match_parent"
@@ -35,7 +34,6 @@
         android:layout_marginBottom="34dp"
         android:background="@drawable/border_radius" />
 
-
     <ImageView
         android:id="@+id/img_CarnetVirtual"
         android:layout_width="56dp"
@@ -60,7 +58,7 @@
         android:gravity="center"
         android:paddingTop="3dp"
         android:paddingEnd="25dp"
-        android:text="¡Bienvenido(a) al carnet virtual de MuniTurrialba!"
+        android:text="¡Bienvenido(a) al carnet virtual!"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -93,7 +91,7 @@
         android:layout_marginStart="0dp"
         android:layout_marginTop="22dp"
         android:layout_marginEnd="0dp"
-        android:layout_marginBottom="77dp"
+        android:layout_marginBottom="29dp"
         android:background="@drawable/border_radius_new" />
 
     <LinearLayout
@@ -114,7 +112,7 @@
         <ImageView
             android:id="@+id/img_CarnetQR"
             android:layout_width="362dp"
-            android:layout_height="262dp"
+            android:layout_height="200dp"
             android:layout_marginStart="26dp"
             android:layout_marginTop="15dp"
             android:layout_marginEnd="23dp"
@@ -137,8 +135,8 @@
 
         <TextView
             android:id="@+id/txt_MensajeCarnet"
-            android:layout_width="392dp"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_alignTop="@+id/id_seccionesCarnet"
             android:layout_alignParentStart="true"
             android:layout_alignParentEnd="true"
@@ -148,12 +146,11 @@
             android:fontFamily="sans-serif"
             android:textAlignment="center"
             android:textColor="@color/black"
-            android:textSize="30sp"
+            android:textSize="25sp"
             android:textStyle="bold"
             android:typeface="normal"
             android:visibility="gone" />
 
     </LinearLayout>
-
 
 </RelativeLayout>

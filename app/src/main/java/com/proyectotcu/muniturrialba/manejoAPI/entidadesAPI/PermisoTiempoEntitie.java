@@ -60,5 +60,4 @@ public class PermisoTiempoEntitie {
     public void setFechaFinalizacion(String fechaFinalizacion) {
         this.fecha_Finalizacion = fechaFinalizacion;
     }
-
 }

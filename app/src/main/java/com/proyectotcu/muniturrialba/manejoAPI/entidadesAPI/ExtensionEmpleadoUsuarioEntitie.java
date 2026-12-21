@@ -53,7 +53,6 @@ public class ExtensionEmpleadoUsuarioEntitie {
     private Boolean activo;
 
 
-
     public String getNombre_Empleado() {
         return nombre_Empleado;
     }
@@ -149,5 +148,4 @@ public class ExtensionEmpleadoUsuarioEntitie {
     public void setActivo(Boolean activo) {
         this.activo = activo;
     }
-
 }

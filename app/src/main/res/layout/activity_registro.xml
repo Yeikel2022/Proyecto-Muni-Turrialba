@@ -22,7 +22,7 @@
     <View
         android:id="@+id/id_PrimeraVista_Registro"
         android:layout_width="373dp"
-        android:layout_height="450dp"
+        android:layout_height="470dp"
         android:background="@drawable/border_radius"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -32,7 +32,7 @@
         android:id="@+id/txt_Registro"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="10dp"
         android:fontFamily="sans-serif"
         android:paddingTop="2dp"
         android:paddingEnd="15dp"
@@ -50,7 +50,8 @@
     <ScrollView
         android:id="@+id/sv_ScrollVertical_Registro"
         android:layout_width="0dp"
-        android:layout_height="386dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
         app:layout_constraintBottom_toBottomOf="@+id/id_PrimeraVista_Registro"
         app:layout_constraintEnd_toEndOf="@+id/id_PrimeraVista_Registro"
         app:layout_constraintStart_toStartOf="@+id/id_PrimeraVista_Registro"
@@ -243,31 +244,31 @@
                 app:iconPadding="8dp"
                 app:iconSize="40dp"
                 app:iconTint="@color/black" />
-        </LinearLayout>
-    </ScrollView>
 
-    <TextView
-        android:id="@+id/txt_InformativoRegistro"
-        android:layout_width="367dp"
-        android:layout_height="55dp"
-        android:layout_marginStart="49dp"
-        android:layout_marginEnd="49dp"
-        android:background="@drawable/custom_information"
-        android:fontFamily="sans-serif"
-        android:paddingStart="15dp"
-        android:paddingTop="1dp"
-        android:paddingEnd="25dp"
-        android:text="@string/Informacion_Registro"
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
-        android:textColor="@color/black"
-        android:textSize="20sp"
-        android:textStyle="bold|italic"
-        android:typeface="normal"
-        app:layout_constraintBottom_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/id_PrimeraVista_Registro" />
+            <TextView
+                android:id="@+id/txt_InformativoRegistro"
+                android:layout_width="340dp"
+                android:layout_height="75dp"
+                android:layout_marginStart="15dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginEnd="15dp"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/custom_information"
+                android:fontFamily="sans-serif"
+                android:paddingStart="15dp"
+                android:paddingTop="1dp"
+                android:paddingEnd="25dp"
+                android:text="@string/Informacion_Registro"
+                android:textAlignment="center"
+                android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                android:textColor="@color/black"
+                android:textSize="20sp"
+                android:textStyle="bold|italic"
+                android:typeface="normal" />
+
+        </LinearLayout>
+
+    </ScrollView>
 
     <View
         android:id="@+id/id_VistaDerechosCopy"
@@ -277,33 +278,15 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/txt_InformativoRegistro" />
+        app:layout_constraintTop_toBottomOf="@+id/id_PrimeraVista_Registro" />
 
     <TextView
         android:id="@+id/txt_DerechosCopy"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
         android:fontFamily="sans-serif"
-        android:text="© Copyright - Municipalidad de Turrialba."
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
-        android:textColor="@color/black"
-        android:textSize="18sp"
-        android:textStyle="bold|italic"
-        android:typeface="normal"
-        app:layout_constraintBottom_toTopOf="@+id/txt_DerechosCopy1"
-        app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintVertical_bias="0.65" />
-
-    <TextView
-        android:id="@+id/txt_DerechosCopy1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:fontFamily="sans-serif"
-        android:text="Todos los derechos reservados."
+        android:text="@string/DerechosAutor"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -312,7 +295,7 @@
         android:typeface="normal"
         app:layout_constraintBottom_toBottomOf="@+id/id_VistaDerechosCopy"
         app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintHorizontal_bias="0.495"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy" />
+        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
+        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

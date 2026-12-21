@@ -3,6 +3,7 @@ package com.proyectotcu.muniturrialba.moduloReporteria;
 import static android.view.View.GONE;
 import static android.view.View.TEXT_ALIGNMENT_VIEW_START;
 import static android.view.View.VISIBLE;
+
 import static com.proyectotcu.muniturrialba.moduloReporteria.ReportePermisoTiempoFragment.documentosPDFTiempo;
 import static com.proyectotcu.muniturrialba.moduloReporteria.ReportePermisoTiempoFragment.respaldoReporteTiempo;
 
@@ -50,6 +51,7 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Comparator;
 
+
 public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -58,7 +60,6 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
     //Variables globales:
     Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, TamañoLetraContenido, margenContenido, margenCheckBox,
             margenTop, paddingTopContenido, paddingStartContenido, paddingEndContenido;
-
     TextView campoNombreGuardado, campoApellidosGuardado, campoCedulaGuardado, campoDepartamentoGuardado, campoTipoPermisoGuardado,
              campoDescripcionGuardado, campoFechaAsignacionGuardado, campoFechaFinalizacionGuardado;
 
@@ -67,8 +68,8 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
 
     TableRow filaGuardada;
     CheckBox campoCheckBoxGuardado;
-    Gson gson = new Gson();
 
+    Gson gson = new Gson();
     ArrayList<ExtensionPermisoTiempoEntitie> datosOrdenados = new ArrayList<>();
     ArrayList<ExtensionPermisoTiempoEntitie> ListaDatosRecorrido = new ArrayList<>();
     ArrayList<ExtensionPermisoTiempoEntitie> Lista_PermisosTiempo = new ArrayList<>();
@@ -93,19 +94,20 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
         reporteTiempoEditarBinding.txtMensajeEditarReportesTiempo.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            //Obtiene la posible lista que fue enviada, ya sea desde ReporteUsuarioFragment o ReporteUsuarioInfoActivity.
+            /* Aqui lo que se hace es obtener la lista de datos, el documento PDF y el id de ese documento PDF -
+             * que fue seleccionado. */
             ListaDatosRecorrido = getIntent().getParcelableArrayListExtra("ListaDatos_DocumentoPDF_Seleccionado");
             documentoRecorrido = getIntent().getStringExtra("Documento_PDF_Seleccionado");
             idDocumentoRecorrido = getIntent().getStringExtra("idDocumento_PDF_Seleccionado");
 
             /* Si resulta que la tabla recorrida tiene un nulo como respuesta, eso quiere decir que, por parte de la clase: -
-             * ReporteUsuarioInfoActivity, no se confirmo otro registro sobre los inicios de sesión de los usuarios. Por lo -
-             * que entonces se colocaria en pantalla la lista original que el usuario habia hecho previamente.
+             * ReportePermisoTiempoInfoActivity, no se confirmo otro registro sobre los permisos de tiempo. Por lo que -
+             * entonces se colocaria en pantalla la lista original que el usuario(a) habia hecho previamente.
              *
-             * NOTA: Esto se hace para evitar que en la siguiente validación, la variable: tablaRecorrida genere un error, porque -
-             * puede contener un nulo si no recibe nada por parte del intent. */
+             * NOTA: Esto se hace para evitar que en la siguiente validación la variable: ListaDatosRecorrido genere un error. */
             if(ListaDatosRecorrido == null) {
                 Type listaParseada = new TypeToken<ArrayList<ExtensionPermisoTiempoEntitie>>(){}.getType();
                 ArrayList<ExtensionPermisoTiempoEntitie> tablaOriginal = gson.fromJson(listaTemporal, listaParseada);
@@ -113,8 +115,8 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 datosOrdenados = tablaOriginal;
 
             } else {
-                /* Aqui significa que si la variable: Autorizacion contiene un true como respuesta, entonces quiere decir que -
-                 * el usuario habia confirmado con añadir otro registro a la lista, y este mismo llego a la variable: tablaRecorrida, -
+                /* Aqui significa que si la variable: AutorizacionTiempoEditar contiene un true como respuesta, entonces quiere decir que -
+                 * el usuario(a) habia confirmado con añadir otro registro a la lista, y este mismo llego a la variable: ListaDatosRecorrido, -
                  * de forma que se realiza un parseo para obtener la lista previa y añadirla a esos nuevos datos, teniendo de esta -
                  * manera, la lista con los datos actualizados. */
                 if(AutorizacionTiempoEditar != false) {
@@ -129,13 +131,20 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 datosOrdenados = ListaDatosRecorrido;
             }
 
+
+            /* Aqui lo que se esta haciendo es obtener el id y el documento PDF del reporte de tiempo que el -
+             * usuario(a) habia seleccionado. Esto se hace porque cuando el usuario(a) esta o no agregando -
+             * nuevos datos a la lista, dicho id y documento desaparecen, de ahi el porque se hizo esta -
+             * validación respectivamente. */
             if(idDocumentoRecorrido == null && documentoRecorrido == null) {
                 Type listaParseada = new TypeToken<String>(){}.getType();
                 idDocumentoRecorrido = gson.fromJson(listaIdTemporal, listaParseada);
                 documentoRecorrido = gson.fromJson(listaDocumentoTemporal, listaParseada);
             }
 
-            //Aqui ordena los datos de forma alfabetica:
+
+            /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+             * del nombre y mostrar los datos. */
             datosOrdenados.sort(new Comparator<ExtensionPermisoTiempoEntitie>() {
                 @Override
                 public int compare(ExtensionPermisoTiempoEntitie o1, ExtensionPermisoTiempoEntitie o2) {
@@ -145,6 +154,8 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
 
             MostrarContenidoReporte();
 
+
+            //Aqui se definen los botones de seleccionar un permiso de tiempo, editar y eliminar respectivamente:
             reporteTiempoEditarBinding.btnSeleccionarPermisoTiempoExtraEditar.setOnClickListener(v -> VistaOtroRegistro());
             reporteTiempoEditarBinding.btnEditarReporteTiempo.setOnClickListener(v -> {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReportePermisoTiempoEditarActivity.this);
@@ -169,7 +180,9 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 AlertDialog ejecutarMensaje = construirAlerta.create();
                 ejecutarMensaje.show();
             });
-            reporteTiempoEditarBinding.btnEliminarReporteTiempo.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReportePermisoTiempoEditarActivity.this);
+
+            reporteTiempoEditarBinding.btnEliminarReporteTiempo.setOnClickListener(v -> {
+                AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReportePermisoTiempoEditarActivity.this);
                 construirAlerta.setIcon(R.drawable.icono_eliminar);
                 construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar estos datos del usuario(a) de forma permanente?")
                         .setTitle("Eliminar Datos Tiempo.");
@@ -219,11 +232,12 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                //Esto se hace para evitar problemas, además de ser una buena práctica.
+                /* Se resetean estas variables para evitar posibles enredos, y también porque es -
+                 * una buena práctica. */
                 if(ListaDatosRecorrido != null) {
                     ListaDatosRecorrido.clear();
                 }
@@ -241,22 +255,20 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 listaDocumentoTemporal = null;
                 AutorizacionTiempoEditar = false;
 
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
                 Intent intentEditarReporte = new Intent(ReportePermisoTiempoEditarActivity.this, ReporteriaActivity.class);
 
                 intentEditarReporte.putExtra("Seccion_A_Mostrar", "Permisos_Tiempo");
 
-                //Le indica que ejecute el hipervinculo.
                 startActivity(intentEditarReporte);
 
-                /* Sirve para evitar que el usuario se regrese después.
-                 * Esto por temas de buenas prácticas. */
                 finish();
             }
         });
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -274,15 +286,19 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para mostrar todos los permisos de tiempo dentro de la aplicación -
+     * móvil respectivamente. */
     private void MostrarContenidoReporte() {
         try {
+            //Se resetean las variables:
             reporteTiempoEditarBinding.tblTablaEditarReporteTiempo.removeAllViews();
 
+            /* Aqui se valida si la lista tiene los permisos de tiempo que el usuario(a) estuvo -
+             * agregando, si no entonces simplemente mostrara el diseño que se coloco por defecto. */
             if(datosOrdenados.isEmpty()) {
                 reporteTiempoEditarBinding.tblTablaEditarReporteTiempo.addView(reporteTiempoEditarBinding.tbrPrimeraFilaEditarReporteTiempo);
             }
 
-            //Aqui se encarga de mostrar los datos que el usuario selecciono:
             for (ExtensionPermisoTiempoEntitie extensionPermisoTiempoEntitie : datosOrdenados) {
                 filaGuardada = new TableRow(ReportePermisoTiempoEditarActivity.this);
                 filaGuardada.setBackground(ReportePermisoTiempoEditarActivity.this.getDrawable(R.drawable.border_table));
@@ -315,7 +331,6 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 parametrosContenido.setMarginStart(margenContenido);
                 parametrosCheckBox.setMarginStart(margenCheckBox);
                 parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                 String Nombre = extensionPermisoTiempoEntitie.getNombre().trim();
                 String Apellidos = extensionPermisoTiempoEntitie.getApellido_1().trim() + " " + extensionPermisoTiempoEntitie.getApellido_2().trim();
@@ -423,7 +438,6 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 campoFechaFinalizacionGuardado.setTextColor(Color.BLACK);
                 campoFechaFinalizacionGuardado.setTextSize(TamañoLetraContenido);
 
-
                 filaGuardada.addView(campoCheckBoxGuardado);
                 filaGuardada.addView(campoNombreGuardado);
                 filaGuardada.addView(campoApellidosGuardado);
@@ -466,11 +480,14 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para actualizar un reporte de tiempo dentro de la aplicación -
+     * móvil respectivamente. */
     private void ActualizarReporte() {
         try {
             ExtensionPermisoTiempoEntitie datoSeleccionado = null;
 
-            //En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: "Lista_Usuarios".
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los permisos de -
+             * tiempo para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             for(int i = 0; i < reporteTiempoEditarBinding.tblTablaEditarReporteTiempo.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) reporteTiempoEditarBinding.tblTablaEditarReporteTiempo.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -484,8 +501,8 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
 
 
             /* Una vez que llega aqui, se empezara a configurar y crear un documento PDF con los datos seleccionados.
-             * Eso si, dicho documento seria de forma temporal, esto porque el usuario debe tener la opción de si querer -
-             * descargar ese documento o no. */
+             * Eso si, dicho documento seria de forma temporal, esto porque el usuario(a) debe tener la opción de si -
+             * querer descargar ese documento o no. */
             if(datoSeleccionado != null) {
 
                 /* |=============================| Creación de variables: |=============================| */
@@ -514,14 +531,14 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
 
                 /* Esta medida está relacionada principalmente para saber si es necesario crear nuevas páginas en el -
                  * documento, esto por medio de una suma constante que involucra a las variables: "posicionY_Actual" -
-                 * y "alturaCelda", esto para poder determinar en una condición, si es necesario realizar otra página -
-                 * para colocar la información restante. Además se utiliza también para que la tabla y su información -
-                 * puedan estar en orden respectivamente.
+                 * y "alturaCeldaActual", esto para poder determinar en una condición, si es necesario realizar otra -
+                 * página para colocar la información restante. Además se utiliza también para que la tabla y su -
+                 * información puedan estar en orden respectivamente.
                  *
                  * NOTA: Si bien se coloca esta suma: "posicionY_Actual += alturaCelda" después de cada for, esta -
-                 * no serviria de nada sin esta validación: "posicionY_Actual + alturaCelda > alturaPagina" (y lo -
-                 * mismo seria al reves), por lo que esos dos códigos son importantes para que el metodo pueda saber -
-                 * cuando es necesario crear una nueva hoja o no respectivamente. */
+                 * no serviria de nada sin esta validación: "posicionY_Actual + alturaCeldaActual > alturaPagina" -
+                 * (y lo mismo seria al revés), por lo que esos dos códigos son importantes para que el metodo -
+                 * pueda saber cuando es necesario crear una nueva hoja o no respectivamente. */
                 int posicionY_Actual = 5;
 
                 /* Esta medida está relacionada a la posición de la tabla, tal como la variable: "margenY_Superior", -
@@ -530,7 +547,7 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                  *
                  * Además, a diferencia de la variable: "margenY_Superior", este es tomanda en cuenta en TODOS los -
                  * procesos para colocar y ordenar la información, tanto para los encabezados, como de los datos que -
-                 * el usuario haya seleccionado previamente. */
+                 * el usuario(a) haya seleccionado previamente. */
                 int margenX_Izquierdo = 5;
 
                 /* Esta medida está relacionada a la posición de la tabla, más especificamente, este sirve para la primera -
@@ -538,7 +555,6 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                  * "posicionY_Actual", pueda tener una referencia para colocar ordenadamente la información. Además, se -
                  * coloco un 5 para que estuviera lo más cercano a la parte de arriba de la hoja al cual se va a situar. */
                 int margenY_Superior = 5;
-
 
                 ByteArrayOutputStream lectorArchivo = new ByteArrayOutputStream();
                 PdfDocument reportePDF = new PdfDocument();
@@ -561,8 +577,9 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 brochaTitulo.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
                 constructorGraficoIntroductoria.drawText("Reporte de Tiempo", 480, 200, brochaTitulo);
 
-                String descripcion = "Saludos estimados(as). \nEste documento corresponde a un reporte sobre los permisos de tiempo que son pertene- cientes a " +
-                        "los empleados(as) que utilizan la aplicación móvil de la municipalidad de Turri- alba, los cuales están desglosados a partir de las siguientes tablas.";
+                String descripcion = "Saludos estimados(as). \nEste documento corresponde a un reporte sobre los permisos de tiempo que son -" +
+                        "\npertenecientes a los empleados(as) que utilizan la aplicación móvil de la munici-" +
+                        "\npalidad de Turrialba, los cuales están desglosados a partir de las siguientes tablas.";
 
                 StaticLayout plantillaIntroductoria = StaticLayout.Builder
                         .obtain(descripcion, 0, descripcion.length(), textoDescriptivo, largoPagina)
@@ -628,9 +645,9 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
 
                 posicionY_Actual += alturaCeldaActual;
 
-                /* Este for se encarga de obtener todos los datos que selecciono el usuario -
-                 * que están dentro de una lista, para que así se puedan colocar dentro de -
-                 * una tabla con otro for respectivamente. */
+                /* Este for se encarga de obtener todos los datos que selecciono el usuario(a) -
+                 * que están dentro de una lista, para que así se puedan colocar dentro de una -
+                 * tabla con otro for respectivamente. */
                 for(int b = 0; b < Lista_PermisosTiempo.size(); b++) {
                     ExtensionPermisoTiempoEntitie registro = Lista_PermisosTiempo.get(b);
 
@@ -650,20 +667,19 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                             FechaFinalizacion
                     };
 
-                    /* Esta validación sirve para saber, si la posición actual de Y (que esta -
-                     * relacionada aqui con la información), es mayor a la altura de la página, -
-                     * quiere decir que se necesita hacer otra página para poder seguir colocando -
-                     * la información que hace falta respectivamente. Además, la razón por la cual -
-                     * la variable: "posicionY_Actual", esta sumando otra vez la altura de la celda, -
-                     * es porque dicha suma permite evitar que la información pueda sobrepasarse del -
-                     * limite de una página. Por ejemplo:
+                    /* Esta validación sirve para saber, si la posición actual de Y (que esta relacionada aqui con la información), -
+                     * es mayor a la altura de la página, entonces quiere decir que se necesita hacer otra página para poder seguir -
+                     * colocando la información que hace falta respectivamente. Además, la razón por la cual la variable: -
+                     * "posicionY_Actual", esta sumando otra vez la altura de la celda actual, es porque dicha suma permite evitar -
+                     * que la información pueda sobrepasarse del limite de una página.
                      *
-                     * Digamos que el usuario ha selecionado 30 datos sobre los inicios de sesión y presiono el botón de confirmar, -
-                     * en ese momento, el sistema haria el proceso con total normalidad. Sin embargo, si no contara con que la posicion -
-                     * Y actual sume la altura de la celda, y solo fuera esta validación: "posicionY_Actual > alturaPagina", la aplicación -
-                     * seguiria colocando los datos en las tablas y en un punto, los datos restantes se estarian colocando fuera de los limites -
-                     * que contenia dicha página (o hoja), haciendo que se pierda esa información. Por esa razón, es que es necesario sumar otra -
-                     * vez la posición Y actual con la altura de la celda respectivamente. */
+                     * Por ejemplo:
+                     * Digamos que el usuario(a) ha selecionado 30 datos sobre los permisos de tiempo y presiono el botón de confirmar, en ese -
+                     * momento, el sistema haria el proceso con total normalidad. Sin embargo, si no contara con que la posicion Y actual sume -
+                     * la altura de la celda, y solo fuera esta validación: "posicionY_Actual > alturaPagina", la aplicación seguiria colocando -
+                     * los datos en las tablas y en un punto, los datos restantes se estarian colocando fuera de los limites que contenia dicha -
+                     * página (o hoja), haciendo que se pierda esa información. Por esa razón, es que es necesario sumar otra vez la posición Y -
+                     * actual con la altura de la celda actual respectivamente. */
                     if(posicionY_Actual + alturaCeldaActual > alturaPagina) {
                         reportePDF.finishPage(pagina);
                         numeroPagina++;
@@ -705,7 +721,7 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                         posicionY_Actual += alturaCeldaActual;
                     }
 
-                    /* Este for se encarga de colocar todos los datos que selecciono el usuario -
+                    /* Este for se encarga de colocar todos los datos que selecciono el usuario(a) -
                      * dentro de la tabla que se esta creando. */
                     for(int d = 0; d < Datos.length; d++) {
                         int izquierda = margenX_Izquierdo + d * anchoCelda;
@@ -748,9 +764,8 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                  * para así tenerlo almacenado de forma temporal respectivamente. */
                 File archivoPDF = new File(getCacheDir(), "Temporal-Reporte-PermisosTiempo-MuniTurrialba-Actualizado-" + numero + ".pdf");
 
-
                 /* Aqui lo que se esta haciendo es crear un lector para poder acceder a dicho archivo que se creo -
-                 * anteriormente. Y luego de eso, con dicho lector se podra colocar la información (que son los -
+                 * anteriormente. Y luego de eso, con dicho lector se podrá colocar la información (que son los -
                  * bytes) sobre el documento PDF. Además se cierra para evitar problemas y por buenas prácticas. */
                 FileOutputStream lectorArchivoTemporal = new FileOutputStream(archivoPDF);
                 lectorArchivoTemporal.write(bytesArchivoPDF);
@@ -760,20 +775,26 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                  * al documento PDF, esto por medio del comando: FileProvider.getUriForFile, el cual nos permitira acceder a -
                  * la ruta exacta de donde esta el archivo que contiene ese documento PDF.
                  *
-                 * NOTA: Ahora, cabe aclarar que el getPackageName() + ".provider" es para tener el permiso y el acceso a esa ruta, -
-                 * el cual funciona gracias a la configuración que se realizo en el manifest llamado: <provider>. Además, es -
-                 * necesario crear un archivo XML para colocar las rutas, en este caso para el cache. Ahora, si resulta que -
+                 * NOTA: Ahora, cabe aclarar que el getPackageName() + ".provider" es para tener el permiso y el acceso a esa -
+                 * ruta, el cual funciona gracias a la configuración que se realizo en el manifest llamado: <provider>. Además, -
+                 * es necesario crear un archivo XML para colocar las rutas, en este caso para el cache. Ahora, si resulta que -
                  * uno de esos dos no esta, entonces no se podria realizar este proceso respectivamente. */
                 Uri uriActualizado = FileProvider.getUriForFile(this, getPackageName() + ".provider", archivoPDF);
 
-                /* Luego de eso, simplemente se usa un intent para llevar ese URI hacia a: ReporteUsuarioFragment. */
-                Intent intentActualizarReporte = new Intent(ReportePermisoTiempoEditarActivity.this, ReporteriaActivity.class);
 
+                //Luego de eso, simplemente se usa un intent para llevar ese URI hacia a: ReportePermisoTiempoFragment.
+                Intent intentActualizarReporte = new Intent(ReportePermisoTiempoEditarActivity.this, ReporteriaActivity.class);
                 intentActualizarReporte.putExtra("Documento_PDF", uriActualizado.toString());
                 intentActualizarReporte.putParcelableArrayListExtra("DocumentoPDF_Y_ListaDatos", Lista_PermisosTiempo);
                 intentActualizarReporte.putExtra("idDocumento", idDocumentoRecorrido.trim());
                 intentActualizarReporte.putExtra("Seccion_A_Mostrar", "Permisos_Tiempo");
 
+
+                /* Aqui lo que se esta haciendo es recorrer toda la lista de los datos utilizados para }generar (o modificar) -
+                 * los permisos de tiempo, de forma que ahora se valide cual de todos ellos es el que coincide con el reporte -
+                 * de tiempo que habia sido seleccionado para actualizarse. De modo que ahora se pueda eliminar ese antiguo -
+                 * documento y lista de datos para evitar una confunsión a la hora de llevar el reporte actualizado con su -
+                 * lista de datos hacia la clase: ReportePermisoTiempoFragment respectivamente. */
                 ReportePermisoTiempoEntitie listaEliminar = null;
                 ExtensionReportePermisoTiempoEntitie datoEliminar = null;
 
@@ -796,7 +817,9 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 respaldoReporteTiempo.remove(datoEliminar);
                 documentosPDFTiempo.remove(listaEliminar);
 
-                //Esto se hace para evitar problemas, además de ser una buena práctica.
+
+                /* Se resetean estas variables para evitar posibles enredos, y también porque es -
+                 * una buena práctica. */
                 if(ListaDatosRecorrido != null) {
                     ListaDatosRecorrido.clear();
                 }
@@ -854,12 +877,16 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para eliminar los permisos de tiempo del reporte dentro de la aplicación -
+     * móvil respectivamente. */
     private void EliminarReporte() {
         try {
             Integer cantidadChecks = 0;
             ExtensionPermisoTiempoEntitie datoSeleccionado = null;
             ArrayList<ExtensionPermisoTiempoEntitie> datosEliminar = new ArrayList<>();
 
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los permisos de -
+             * tiempo para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             for(int i = 0; i < reporteTiempoEditarBinding.tblTablaEditarReporteTiempo.getChildCount(); i++) {
                 TableRow reportesDatos = (TableRow) reporteTiempoEditarBinding.tblTablaEditarReporteTiempo.getChildAt(i);
                 CheckBox seleccionReportes = (CheckBox) reportesDatos.getChildAt(0);
@@ -872,7 +899,7 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 }
             }
 
-
+            //Aqui valida si realmente el usuario(a) selecciono los permisos de tiempo que quiere eliminar.
             if(cantidadChecks != 0 && datoSeleccionado != null) {
                 for(int i = 0; i < datosEliminar.size(); i++) {
                     datosOrdenados.remove(datosEliminar.get(i));
@@ -893,6 +920,7 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 AlertDialog ejecutarMensaje = construirAlerta.create();
                 ejecutarMensaje.show();
             }
+
         } catch (Exception error) {
             reporteTiempoEditarBinding.txtTituloEditarTiempo.setVisibility(GONE);
             reporteTiempoEditarBinding.hsvScrollHorizontalEditarReporteTiempo.setVisibility(GONE);
@@ -922,14 +950,15 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para añadir un nuevo registro de permiso de tiempo respectivamente.
     private void VistaOtroRegistro() {
         try {
             ExtensionPermisoTiempoEntitie datoSeleccionado = null;
             ArrayList<ExtensionPermisoTiempoEntitie> Lista_PermisosTiempo_Temporal = new ArrayList<>();
 
-            /* En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: -
-             * "Lista_Usuarios_Temporal", el cual contiene la lista original previo a los nuevos datos que el -
-             * usuario podria añadir. */
+            /* Aqui lo que esta haciendo es buscar y guardar todos los datos seleccionados dentro de una lista llamada: -
+             * "Lista_PermisosTiempo_Temporal", el cual contiene la lista original previo a los nuevos datos que el -
+             * usuario(a) podria añadir. */
             for(int i = 0; i < reporteTiempoEditarBinding.tblTablaEditarReporteTiempo.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) reporteTiempoEditarBinding.tblTablaEditarReporteTiempo.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -943,8 +972,8 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
 
 
             if(datoSeleccionado != null) {
-                /* Se transforma esa lista original en un Json para que se guarde en la variable estatica: listaTemporal, -
-                 * para así contener dichos datos y evitar que se pierdan. */
+                /* Se transforma esa lista original en un Json para que se guarde en la variable estatica conocida como: -
+                 * "listaTemporal", esto con el próposito de contener dichos datos y evitar que se pierdan. */
                 listaTemporal = null;
                 listaIdTemporal = null;
                 listaDocumentoTemporal = null;
@@ -953,7 +982,8 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 listaIdTemporal = gson.toJson(idDocumentoRecorrido);
                 listaDocumentoTemporal = gson.toJson(documentoRecorrido);
 
-                //Esto se hace para evitar problemas, además de ser una buena práctica.
+                /* Se resetean estas variables para evitar posibles enredos, y también porque es -
+                 * una buena práctica. */
                 if(ListaDatosRecorrido != null) {
                     ListaDatosRecorrido.clear();
                 }
@@ -962,7 +992,6 @@ public class ReportePermisoTiempoEditarActivity extends AppCompatActivity {
                 Lista_PermisosTiempo.clear();
                 AutorizacionTiempoEditar = false;
 
-                //Aqui debe llevarlo a otra vista.
                 Intent intentOtroRegistro = new Intent(ReportePermisoTiempoEditarActivity.this, ReportePermisoTiempoInfoActivity.class);
 
                 intentOtroRegistro.putExtra("Tipo_De_Accion", "Editar_ReporteTiempo");

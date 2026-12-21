@@ -6,9 +6,6 @@
     android:layout_height="match_parent"
     tools:context=".moduloEmpleados.MensajeFragment">
 
-
-    <!-- TODO: Update blank fragment layout -->
-
     <View
         android:id="@+id/id_seccionesMensajeError"
         android:layout_width="match_parent"
@@ -40,8 +37,8 @@
 
     <TextView
         android:id="@+id/txt_MensajeError"
-        android:layout_width="392dp"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:layout_below="@+id/img_fotoMensajeError"
         android:layout_alignEnd="@+id/id_seccionesMensajeError"
         android:layout_alignRight="@+id/id_seccionesMensajeError"
@@ -54,7 +51,7 @@
         android:fontFamily="sans-serif"
         android:textAlignment="center"
         android:textColor="@color/black"
-        android:textSize="30sp"
+        android:textSize="25sp"
         android:textStyle="bold"
         android:typeface="normal" />
 

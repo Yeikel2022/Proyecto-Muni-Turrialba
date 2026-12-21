@@ -7,7 +7,6 @@
     android:layout_height="match_parent"
     android:background="@drawable/turrialba">
 
-
     <ImageView
         android:id="@+id/img_bienvenidaInfoUsuarioLista"
         android:layout_width="310dp"
@@ -69,7 +68,7 @@
 
         <TextView
             android:id="@+id/txt_Titulo_InfoUsuarioLista"
-            android:layout_width="400dp"
+            android:layout_width="match_parent"
             android:layout_height="73dp"
             android:fontFamily="sans-serif"
             android:paddingTop="15dp"
@@ -84,7 +83,7 @@
         <HorizontalScrollView
             android:id="@+id/hsv_ScrollHorizontalInfoUsuariosLista"
             android:layout_width="match_parent"
-            android:layout_height="315dp"
+            android:layout_height="250dp"
             android:layout_marginStart="0dp"
             android:layout_marginTop="15dp"
             android:layout_marginEnd="0dp"
@@ -498,19 +497,20 @@
                         </TableLayout>
 
                     </LinearLayout>
+
                 </ScrollView>
 
             </LinearLayout>
+
         </HorizontalScrollView>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_ConfirmarInfoUsuarioLista"
-            android:layout_width="180dp"
+            android:layout_width="190dp"
             android:layout_height="63dp"
             android:layout_marginStart="5dp"
-            android:layout_marginTop="25dp"
+            android:layout_marginTop="20dp"
             android:layout_marginEnd="5dp"
-            android:layout_marginBottom="25dp"
             android:background="@drawable/custom_buttons"
             android:clickable="true"
             android:fontFamily="sans-serif"
@@ -542,8 +542,8 @@
 
         <TextView
             android:id="@+id/txt_MensajeInfoUsuarioLista"
-            android:layout_width="392dp"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_alignTop="@+id/id_seccionesInfoUsuarioLista"
             android:layout_alignParentStart="true"
             android:layout_alignParentEnd="true"
@@ -553,10 +553,11 @@
             android:fontFamily="sans-serif"
             android:textAlignment="center"
             android:textColor="@color/black"
-            android:textSize="30sp"
+            android:textSize="25sp"
             android:textStyle="bold"
             android:typeface="normal"
             android:visibility="gone" />
 
     </LinearLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>
