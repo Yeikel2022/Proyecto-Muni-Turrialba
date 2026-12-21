@@ -5,7 +5,6 @@ import static android.view.View.TEXT_ALIGNMENT_CENTER;
 import static android.view.View.TEXT_ALIGNMENT_VIEW_START;
 import static android.view.View.VISIBLE;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -63,8 +62,8 @@ public class ReporteSalarioFragment extends Fragment {
 
     //Variables globales para esta clase.
     TextView txtNombre, txtApellidos, txtCedula, txtDepartamento, txtFechaEntrega, txtSalario, txtDescripcion,
-             campoNombre, campoApellidos, campoCedula, campoDepartamento, campoFechaEntrega, campoSalario, campoDescripcion,
-             campoNumeroReporte, campoReporteSalario, txtMensaje;
+             campoNombre, campoApellidos, campoCedula, campoDepartamento, campoFechaEntrega, campoSalario,
+             campoDescripcion, campoNumeroReporte, campoReporteSalario, txtMensaje;
     Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, LargoNumeroReporte, AnchoNumeroReporte,
             TamañoLetraContenido, margenContenido, margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido,
             paddingStartCheckBox, paddingEndContenido;
@@ -75,7 +74,6 @@ public class ReporteSalarioFragment extends Fragment {
     HorizontalScrollView scrollHorizontal, scrollHorizontalBotones, scrollHorizontalReportesPDF;
     TableRow.LayoutParams parametrosCheckBox, parametrosNumeroReporte, parametrosContenido;
     CheckBox botonSeleccion, campoCheckBox, campoCheckBoxReporte;
-
     TableLayout tblTablaReportesSalarios, tblTablaReportesPDF;
 
     ImageView logitoReportesSalarios;
@@ -91,9 +89,11 @@ public class ReporteSalarioFragment extends Fragment {
     public static ArrayList<ExtensionReporteSalarioEntitie> respaldoReporteSalario = new ArrayList<>();
     public static Boolean mensajeReportesSalarios = false;
     public static Boolean autorizacionMantenerReporteSalarios = false;
+    public static Boolean reporteSalarios_PermitirTokenRefrescado = false;
     public static Integer contadorNumeroReporteSalarios = 0;
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+
+    //Interfaz que contiene los métodos de la entidad salario.
     SalarioInterface salarioInterface;
 
 
@@ -133,16 +133,16 @@ public class ReporteSalarioFragment extends Fragment {
         txtMensaje.setVisibility(GONE);
 
         try {
-            SharedPreferences archivoXML = getActivity().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el rol y los permisos de -
+             * autorización respectivamente. */
+            SharedPreferences archivoXML = getActivity().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
             Integer campoRol = Integer.parseInt(json.optString("rol"));
@@ -153,39 +153,45 @@ public class ReporteSalarioFragment extends Fragment {
             Boolean campoPermisoDescargar = Boolean.parseBoolean(json.optString("permiso_Descargar"));
 
 
-            //Moderador o administrador:
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                buscadorReportesSalarios.setTooltipText("Sirve para buscar el nombre de un empleado(a) que esta relacionado a un reporte de salario respectivamente. ");
+            }
+
+            buscadorReportesSalarios.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+                @Override
+                public boolean onQueryTextChange(String newText) {
+                    return false;
+                }
+
+                @Override
+                public boolean onQueryTextSubmit(String query) {
+                    BuscarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
+                    buscadorReportesSalarios.clearFocus();
+                    return true;
+                }
+            });
+
+            buscadorReportesSalarios.setOnCloseListener(new SearchView.OnCloseListener() {
+                @Override
+                public boolean onClose() {
+                    BuscarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
+                    buscadorReportesSalarios.clearFocus();
+                    buscadorReportesSalarios.setIconifiedByDefault(true);
+                    return false;
+                }
+            });
+
+
+            /* Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Moderador" o -
+             * "Administrador". */
             if (campoRol == 1 || campoRol == 2) {
-                buscadorReportesSalarios.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                    @Override
-                    public boolean onQueryTextChange(String newText) {
-                        return false;
-                    }
-
-                    @Override
-                    public boolean onQueryTextSubmit(String query) {
-                        BuscarPrioridad(tokenGuardado, datosOrdenados, query);
-                        buscadorReportesSalarios.clearFocus();
-                        return true;
-                    }
-                });
-
-                buscadorReportesSalarios.setOnCloseListener(new SearchView.OnCloseListener() {
-                    @Override
-                    public boolean onClose() {
-                        BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
-                        buscadorReportesSalarios.clearFocus();
-                        buscadorReportesSalarios.setIconifiedByDefault(true);
-                        return false;
-                    }
-                });
-
-                Integer respuestaPermisos = ValidarPermisosAdmin(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar,
-                        campoPermisoEliminar, campoPermisoDescargar);
+                Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoPermisoDescargar);
 
                 if (respuestaPermisos == 5) {
                     botonCrear.setOnClickListener(v -> VistaGenerarReportesSalario());
                     botonActualizar.setOnClickListener(v -> VistaEditarReportesSalario());
-                    botonEliminar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                    botonEliminar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_eliminar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar este reporte de forma permanente?")
                                 .setTitle("Eliminar Reporte Salarial.");
@@ -207,7 +213,9 @@ public class ReporteSalarioFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
                     });
-                    botonDescargar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+
+                    botonDescargar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_descargar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de descargar este reporte salarial?")
                                 .setTitle("Descargar Reporte Salarial.");
@@ -230,11 +238,22 @@ public class ReporteSalarioFragment extends Fragment {
                         ejecutarMensaje.show();
                     });
 
+
+                    /* Aqui lo que se hace es validar si en el argumento es distinto a nulo, y si lo es entonces obtendria el -
+                     * documento PDF, la lista de datos que se utilizo y su identificador respectivamente.
+                     *
+                     * NOTA: Básicamente el: "getArguments()" es similar a cuando se esta utilizando un intent que lleva datos -
+                     * gracias al: getStringExtra(), solo que este se usa en los fragmentos. */
                     if(getArguments() != null) {
                         documentoPDF = Uri.parse(getArguments().getString("DocumentoPDF_Salario"));
                         ListaDatos_DocumentoPDF = getArguments().getParcelableArrayList("ListaDatos_DocumentoPDF_SalarioGenerado");
                         idDocumento = getArguments().getString("idDocumentoSalario");
 
+                        /* Aqui lo que se esta haciendo es validar si el: "idDocumento" es igual a nulo, si lo es entonces quiere -
+                         * decir que se esta creando un nuevo documento PDF, por lo que se colocaria ese documneto que genero y el -
+                         * contador respectivamente. Pero, si resulta que no es nulo, entonces quiere decir que ese documento ya -
+                         * habia sido creado previamente, lo que indicaria que se estaria actualizando ese documento. Por lo que -
+                         * en ese caso se toma ese id existente y el documento PDF que se genero respectivamente. */
                         if(idDocumento == null) {
                             documentosPDFSalarios.add(new ReporteSalarioEntitie(contadorNumeroReporteSalarios.toString(), documentoPDF.toString()));
 
@@ -242,14 +261,21 @@ public class ReporteSalarioFragment extends Fragment {
                             documentosPDFSalarios.add(new ReporteSalarioEntitie(idDocumento, documentoPDF.toString()));
                         }
 
+                        /* Aqui lo que se esta haciendo es crear una lista en donde se respaldaria todos los documentos que fueron -
+                         * generados (o modificados) junto con la lista de datos utilizada, de forma que se puedan utilizar en caso -
+                         * que el usuario(a) desea actualizar algún documento PDF respectivamente. Además, también se autoriza la -
+                         * opción para mostrar dichos reportes al usuario(a) dentro de la pantalla. */
                         respaldoReporteSalario.add(new ExtensionReporteSalarioEntitie(documentoPDF, ListaDatos_DocumentoPDF));
                         autorizacionMantenerReporteSalarios = true;
                     }
 
-                    MostrarReportesSalariales(tokenGuardado,null, false);
+
+                    /* Aqui lo que se esta haciendo es mostrar la información sobre los reportes de salario y los documentos -
+                     * PDF que fueron generados o modificados respectivamente. */
+                    MostrarSalarios(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
 
                     if(autorizacionMantenerReporteSalarios != false) {
-                        MostrarDocumento_ReportesSalariales();
+                        MostrarReportesSalariales();
                     }
                 }
             }
@@ -288,7 +314,9 @@ public class ReporteSalarioFragment extends Fragment {
     }
 
 
-    private Integer ValidarPermisosAdmin(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Boolean Descargar) {
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
+    private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Boolean Descargar) {
         ArrayList<String> listaMensaje = new ArrayList<String>();
         String mensajeProveniente = "";
 
@@ -402,24 +430,27 @@ public class ReporteSalarioFragment extends Fragment {
         }
 
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionSalarioEntitie> listaDatos, String textoIngresado) {
+    /* Metodo que sirve para buscar los salarios dentro de la aplicación -
+     * móvil respectivamente. */
+    private void BuscarSalarios(String tokenAcceso, String tokenRefrescado, List<ExtensionSalarioEntitie> listaDatos,
+                                String textoIngresado) {
         try {
             List<ExtensionSalarioEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarReportesSalariales(tokenUsuario, datosFiltrados, false);
+                MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionSalarioEntitie salarioEntitie : listaDatos) {
                     String nombreEmpleado = salarioEntitie.getNombre().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(salarioEntitie);
                     }
                 }
@@ -437,10 +468,10 @@ public class ReporteSalarioFragment extends Fragment {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarReportesSalariales(tokenUsuario, datosFiltrados, false);
+                    MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarReportesSalariales(tokenUsuario, datosFiltrados, true);
+                    MostrarSalarios(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -476,24 +507,37 @@ public class ReporteSalarioFragment extends Fragment {
     }
 
 
-    private void MostrarReportesSalariales(String tokenUsuario, List<ExtensionSalarioEntitie> listaActualizada, Boolean autorizacion) {
+    /* Metodo que sirve para mostrar todos los salarios para generar los reportes dentro de -
+     * la aplicación móvil respectivamente. */
+    private void MostrarSalarios(String tokenAcceso, String tokenRefrescado, List<ExtensionSalarioEntitie> listaActualizada,
+                                 Boolean autorizacion) {
 
-        Activity nombreActividad = getActivity();
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(reporteSalarios_PermitirTokenRefrescado == false) {
+            salarioInterface = ConexionAPI.Conexion_API_Salario(getActivity(), false);
 
-        salarioInterface = ConexionAPI.Conexion_API_Salario(nombreActividad);
+        } else {
+            salarioInterface = ConexionAPI.Conexion_API_Salario(getActivity(), true);
+        }
 
-        Call<List<ExtensionSalarioEntitie>> mostrarSalarios = salarioInterface.obtenerSalarios(tokenUsuario);
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * salarios desde el API. */
+        Call<List<ExtensionSalarioEntitie>> mostrarSalarios = salarioInterface.obtenerSalarios(tokenAcceso, tokenRefrescado);
 
         mostrarSalarios.enqueue(new Callback<List<ExtensionSalarioEntitie>>() {
             @Override
             public void onResponse(Call<List<ExtensionSalarioEntitie>> call, Response<List<ExtensionSalarioEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     tblTablaReportesSalarios.removeAllViews();
                     tbrPrimeraFila.setVisibility(GONE);
                     botonSeleccion.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionSalarioEntitie>() {
                         @Override
@@ -502,7 +546,10 @@ public class ReporteSalarioFragment extends Fragment {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         tblTablaReportesSalarios.removeAllViews();
 
@@ -538,7 +585,6 @@ public class ReporteSalarioFragment extends Fragment {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionSalarioEntitie salarioEntitie = listaActualizada.get(i);
                             String Nombre  = salarioEntitie.getNombre().trim();
@@ -634,7 +680,6 @@ public class ReporteSalarioFragment extends Fragment {
                             campoDescripcion.setTextColor(Color.BLACK);
                             campoDescripcion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -687,7 +732,6 @@ public class ReporteSalarioFragment extends Fragment {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionSalarioEntitie salarioEntitie = datosOrdenados.get(i);
                             String Nombre  = salarioEntitie.getNombre().trim();
@@ -783,7 +827,6 @@ public class ReporteSalarioFragment extends Fragment {
                             campoDescripcion.setTextColor(Color.BLACK);
                             campoDescripcion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -804,10 +847,13 @@ public class ReporteSalarioFragment extends Fragment {
 
                 } else {
                     try {
+                        /* Esto permite leer el error del Body, de modo -
+                         * que sirva en el debug. */
                         String error = response.errorBody().string();
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            reporteSalarios_PermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
@@ -839,7 +885,15 @@ public class ReporteSalarioFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
 
+                        /* Este sirve solo para el logcat:
+                         * System.out.println(error); */
                     } catch (Exception error) {
+                        /* El printStackTrace(), sirve para aspectos de depuración.
+                         * Esto debido a que ayuda a entender donde y porque ocurrio -
+                         * un error durante la ejecución del proyecto. En este caso -
+                         * las excepciones respectivamente.
+                         *
+                         * error.printStackTrace(); */
                         buscadorReportesSalarios.setVisibility(GONE);
                         botonCrear.setVisibility(View.GONE);
                         botonActualizar.setVisibility(View.GONE);
@@ -874,6 +928,8 @@ public class ReporteSalarioFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<ExtensionSalarioEntitie>> call, Throwable t) {
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 buscadorReportesSalarios.setVisibility(GONE);
                 botonCrear.setVisibility(View.GONE);
                 botonActualizar.setVisibility(View.GONE);
@@ -906,10 +962,15 @@ public class ReporteSalarioFragment extends Fragment {
     }
 
 
-    private void MostrarDocumento_ReportesSalariales() {
+    /* Metodo que sirve para mostrar todos los reportes salariales -
+     * dentro de la aplicación móvil respectivamente. */
+    private void MostrarReportesSalariales() {
         try {
+            //Se resetean las variables:
             tblTablaReportesPDF.removeAllViews();
 
+            /* Aqui se valida si la lista tiene los reportes salariales, si no entonces -
+             * simplemente mostrara el diseño que se coloco por defecto. */
             if(documentosPDFSalarios.isEmpty()) {
                 tblTablaReportesPDF.addView(tbrPrimeraFilaReportesPDF);
             }
@@ -922,9 +983,9 @@ public class ReporteSalarioFragment extends Fragment {
                 campoReporteSalario = new TextView(getActivity());
 
                 LargoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 80);
-                AnchoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 75);
+                AnchoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 150);
                 LargoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 950);
-                AnchoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 75);
+                AnchoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 150);
                 LargoCheckBox = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 30);
                 AnchoCheckBox = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 30);
                 TamañoLetraContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_SP, 10);
@@ -946,7 +1007,6 @@ public class ReporteSalarioFragment extends Fragment {
                 parametrosContenido.setMarginStart(margenContenido);
                 parametrosCheckBox.setMarginStart(margenCheckBox);
                 parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                 ReporteSalarioEntitie ReporteSalario = documentosPDFSalarios.get(i);
                 String numeroReporte = ReporteSalario.getNumeroDocumento().trim();
@@ -981,7 +1041,6 @@ public class ReporteSalarioFragment extends Fragment {
                 campoReporteSalario.setBackground(getActivity().getDrawable(R.drawable.border_table_row));
                 campoReporteSalario.setTextColor(Color.BLACK);
                 campoReporteSalario.setTextSize(TamañoLetraContenido);
-
 
                 filaGuardada.addView(campoCheckBoxReporte);
                 filaGuardada.addView(campoNumeroReporte);
@@ -1021,6 +1080,8 @@ public class ReporteSalarioFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -1038,9 +1099,12 @@ public class ReporteSalarioFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de generar -
+     * un reporte salarial respectivamente. */
     private void VistaGenerarReportesSalario() {
         try {
-            //En esta primera parte buscara y guardara aquellos datos que el usuario haya seleccionado con el check.
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los salarios, -
+             * para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             Integer cantidadChecks = 0;
             ExtensionSalarioEntitie datoSeleccionado = null;
 
@@ -1055,8 +1119,10 @@ public class ReporteSalarioFragment extends Fragment {
                 }
             }
 
-            /* Una vez hecho eso si pasa la validación, entonces enviaria ese dato (o datos) que el usuario selecciono -
-             * en forma de una lista. */
+
+            /* Aqui valida si realmente el usuario(a) selecciono un salario.
+             * NOTA: Aqui no se valida si es igual a uno porque la idea es permitirle al usuario(a) la opción -
+             * de elegir más de un salario para el reporte que quiere generar. */
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteSalario = new Intent(getActivity(), ReporteSalarioGenerarActivity.class);
 
@@ -1112,6 +1178,8 @@ public class ReporteSalarioFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de editar -
+     * un reporte salarial respectivamente. */
     private void VistaEditarReportesSalario() {
         try {
             Integer cantidadChecks = 0;
@@ -1134,6 +1202,10 @@ public class ReporteSalarioFragment extends Fragment {
                 Uri reporteSeleccionado = Uri.parse(datoSeleccionado.getDocumentoPDF());
                 String idReporteSeleccionado = datoSeleccionado.getNumeroDocumento();
 
+                /* Aqui lo que se esta haciendo es recorrer toda la lista de los datos utilizados para -
+                 * generar (o modificar) los reportes salariales, de forma que ahora se valide cual de -
+                 * todos ellos es el que coincide con el reporte salarial seleccionado y así pasar los -
+                 * datos que se utilizaron. */
                 for(ExtensionReporteSalarioEntitie listaReporte : respaldoReporteSalario) {
                     Uri documentoPDF_Recorrido = listaReporte.getDocumentoPDF();
 
@@ -1145,8 +1217,10 @@ public class ReporteSalarioFragment extends Fragment {
                 }
 
 
+                /* NOTA: Aqui se le pasa el id del reporte salarial que se selecciono para que el sistema -
+                 * pueda saber cual fue el reporte que se llego a editar, de manera que se pueda evitar -
+                 * algún error respectivamente. */
                 Intent intentReporteEditarSalario = new Intent(getActivity(), ReporteSalarioEditarActivity.class);
-
                 intentReporteEditarSalario.putParcelableArrayListExtra("ListaDatos_DocumentoPDF_Seleccionado", listaDatos);
                 intentReporteEditarSalario.putExtra("Documento_PDF_Seleccionado", reporteSeleccionado.toString());
                 intentReporteEditarSalario.putExtra("idDocumento_PDF_Seleccionado", idReporteSeleccionado);
@@ -1201,6 +1275,7 @@ public class ReporteSalarioFragment extends Fragment {
     }
 
 
+    //Metodo que sirve para eliminar un reporte salarial respectivamente.
     private void EliminarReportesSalario() {
         try {
             Integer cantidadChecks = 0;
@@ -1222,6 +1297,11 @@ public class ReporteSalarioFragment extends Fragment {
                 Uri datoEliminar = Uri.parse(datoSeleccionado.getDocumentoPDF());
                 ExtensionReporteSalarioEntitie respaldoDatoEliminar = null;
 
+                /* Aqui lo que se esta haciendo es recorrer toda la lista de los datos utilizados para -
+                 * generar (o modificar) los reportes salariales, de forma que ahora se valide cual de -
+                 * todos ellos es el que coincide con el reporte salarial seleccionado y así obtener ese -
+                 * dato que contiene el documento PDF y la lista de datos, para así poder eliminarlos de -
+                 * manera definitiva respectivamente. */
                 for(ExtensionReporteSalarioEntitie listaReporte : respaldoReporteSalario) {
                     Uri documentoPDF_Recorrido = listaReporte.getDocumentoPDF();
 
@@ -1233,7 +1313,7 @@ public class ReporteSalarioFragment extends Fragment {
 
                 documentosPDFSalarios.remove(datoSeleccionado);
                 respaldoReporteSalario.remove(respaldoDatoEliminar);
-                MostrarDocumento_ReportesSalariales();
+                MostrarReportesSalariales();
 
             } else {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
@@ -1281,12 +1361,12 @@ public class ReporteSalarioFragment extends Fragment {
     }
 
 
+    //Metodo que sirve para descargar un reporte salarial respectivamente.
     private void DescargarDocumentoPDF() {
         try {
             Integer cantidadChecks = 0;
             ReporteSalarioEntitie datoSeleccionado = null;
 
-            //En esta primera parte buscara y guardara el documento PDF que el usuario desea descargar.
             for (int i = 0; i < tblTablaReportesPDF.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) tblTablaReportesPDF.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -1316,10 +1396,9 @@ public class ReporteSalarioFragment extends Fragment {
                  * almacenamiento externo. Además, se coloco un null en: getExternalFilesDir(), para que pueda -
                  * traer la raiz de los archivos que contiene la aplicación móvil respectivamente.
                  *
-                 * Ahora, con el "Reporte-Usuarios-MuniTurrialba.pdf", es unicamente el nombre que va a llevar -
+                 * Ahora, con el "Reporte-Salariales-MuniTurrialba.pdf", es unicamente el nombre que va a llevar -
                  * ese archivo como tal. */
-                File archivoPDF = new File(getActivity().getExternalFilesDir(null),
-                        "Reporte-Salariales-MuniTurrialba.pdf");
+                File archivoPDF = new File(getActivity().getExternalFilesDir(null), "Reporte-Salariales-MuniTurrialba.pdf");
 
                 /* Aqui lo que se esta haciendo es usar un FileOutputStream para poder leer el archivo que se -
                  * acaba de crear, de forma que, se pueda colocar toda la información sobre el documento PDF -
@@ -1327,7 +1406,7 @@ public class ReporteSalarioFragment extends Fragment {
                  * directamente al archivo que se creo, de forma que asi se pueda evitar que los datos del documento -
                  * PDF se pierdan respectivamente.
                  *
-                 * Ahora, también se coloco un close() para pdoer cerrar el lector y que no quedara abierto. */
+                 * Ahora, también se coloco un close() para poder cerrar el lector y que no quedara abierto. */
                 FileOutputStream lectorArchivo = new FileOutputStream(archivoPDF);
                 lectorArchivo.write(documentoPDF);
                 lectorArchivo.flush();
@@ -1340,10 +1419,10 @@ public class ReporteSalarioFragment extends Fragment {
                  * Ahora, cabe aclarar que lo que se puso en el código: "getPackageName() + ".provider"" es para -
                  * poder construir la autoridad que fue definida en el manifest de una forma más dinamica, evitando -
                  * así que surja alguna inconsistencia a la hora de econtrarlo. Ya que dicha autoridad es la que tiene -
-                 * el permiso de los file providers (además del XML con las rutas de archivos), sin eso, prácticamente -
-                 * no se podria compartir el URI hacia otros archivos, pese que ya este dicho URI en funcionamiento.  */
-                Uri uri = FileProvider.getUriForFile(getActivity(),
-                        getActivity().getApplicationContext().getPackageName() + ".provider", archivoPDF);
+                 * el permiso de los file providers (además del XML con las rutas de los archivos), sin eso, prácticamente -
+                 * no se podria compartir el URI hacia otros archivos, pese que ya este dicho URI en funcionamiento. */
+                Uri uri = FileProvider.getUriForFile(getActivity(), getActivity().getApplicationContext().
+                        getPackageName() + ".provider", archivoPDF);
 
                 /* Aqui lo que se esta haciendo es hacer una especie de hipervinculo para el documento PDF, esto -
                  * se logra gracias a que el ACTION_VIEW le dice al intent que tiene que mostrar el contenido, -

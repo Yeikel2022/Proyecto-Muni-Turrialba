@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
@@ -34,6 +35,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class AyudaCrearActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -46,10 +48,6 @@ public class AyudaCrearActivity extends AppCompatActivity {
     FAQInterface faqInterface;
 
 
-    /* Este metodo sirve para poder crear y enlazar la clase hacia la vista respectiva.
-     * También, se sustituyo aspectos similares (como por ejemplo el "find by id"), por -
-     * el uso del ViewBinding. El cual es una nueva forma para llamar los elementos de -
-     * la vista de una forma más optimizada. */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ayudaCrearBinding = ActivityAyudaCrearBinding.inflate(getLayoutInflater());
@@ -66,25 +64,25 @@ public class AyudaCrearActivity extends AppCompatActivity {
         ayudaCrearBinding.txtMensajeCrearAyuda.setVisibility(GONE);
 
         try {
-            /* Luego, lo segundo seria acceder al archivo XML que tiene como nombre: -
-             * "Archivo_Autenticacion", esto de forma privada. Y, si sucede que no -
-             * esta creado, entonces el sistema lo crearia automaticamente. */
-            SharedPreferences archivoXML = getSharedPreferences(
-                        "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            //Sirve para que la aplicación siempre este en vertical:
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            /* Después, lo tercero seria obtener un texto llamado: "JWT_token", el cual esta dentro -
-             * del archivo que tiene como nombre: "Archivo_Autenticacion". Esto porque en dicho texto -
-             * esta guardado el token que el usuario recibio por parte del API.
-             *
-             * Ahora, si resulta que en dicho texto no hay nada, entonces mandaria como respuesta un -
-             * nulo respectivamente. */
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. */
+            SharedPreferences archivoXML = getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
+
+            /* Aqui lo que se esta haciendo es definir las propiedades necesarias para que pueda funcionar -
+             * el spinner, el cual es el que contiene todos los tipos de prioridades. */
             ArrayAdapter<CharSequence> propiedadesSpinner = ArrayAdapter.createFromResource(this, R.array.listaTipo_Prioridades, R.layout.spinner_color);
             propiedadesSpinner.setDropDownViewResource(R.layout.spinner_opciones_color);
             ayudaCrearBinding.spTipoPrioridad.setAdapter(propiedadesSpinner);
 
-            ayudaCrearBinding.btnCrear.setOnClickListener(v -> CrearNuevoFAQ(tokenGuardado));
+
+            //Aqui se define el botón de crear y del spinner:
+            ayudaCrearBinding.btnCrear.setOnClickListener(v -> CrearNuevoFAQ(tokenAccesoGuardado, tokenRefrescadoGuardado));
             ayudaCrearBinding.spTipoPrioridad.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                 @Override
                 public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -108,10 +106,6 @@ public class AyudaCrearActivity extends AppCompatActivity {
             ayudaCrearBinding.txtMensajeCrearAyuda.setVisibility(VISIBLE);
             ayudaCrearBinding.imgFotoCrearAyuda.setImageResource(R.drawable.icono_contenido_no_disponible);
             ayudaCrearBinding.txtMensajeCrearAyuda.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.AutorizacionDenegada)", lo que hace es -
-             * traer un mensaje que se coloco en: "strings.xml" para que el textview: -
-             * "txtMensaje" pueda colocarlo en la pantalla del fragmento (osea en el -
-             * fragment_perfil.xml), esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(AyudaCrearActivity.this);
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -126,57 +120,60 @@ public class AyudaCrearActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
                 Intent intentAyudaFAQ = new Intent(AyudaCrearActivity.this, MenuPrincipalActivity.class);
 
                 intentAyudaFAQ.putExtra("Seccion_A_Mostrar", "Ayuda");
 
-                //Le indica que ejecute el hipervinculo.
                 startActivity(intentAyudaFAQ);
 
-                /* Sirve para evitar que el usuario se regrese después.
-                 * Esto por temas de buenas prácticas. */
                 finish();
             }
         });
     }
 
 
-    private void CrearNuevoFAQ(String tokenUsuario) {
+    /* Metodo que sirve para crear una pregunta y respuesta dentro de la aplicación -
+     * móvil respectivamente. */
+    private void CrearNuevoFAQ(String tokenAcceso, String tokenRefrescado) {
         preguntaIngresada = ayudaCrearBinding.edtxtPregunta.getText().toString().trim();
         respuestaIngresada = ayudaCrearBinding.edtxtRespuesta.getText().toString().trim();
 
         boolean respuestaValidacion = ValidarFAQs(preguntaIngresada, respuestaIngresada, tipoPrioridadIngresada);
-
         if(respuestaValidacion != false) {
-            faqInterface = ConexionAPI.Conexion_API_FAQ(this);
 
+            /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+             * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+             * como tal el que se debe de usar en primera instancia es el token de acceso. */
+            if(AyudaFragment.ayudaPermitirTokenRefrescado == false) {
+                faqInterface = ConexionAPI.Conexion_API_FAQ(this, false);
+
+            } else {
+                faqInterface = ConexionAPI.Conexion_API_FAQ(this, true);
+            }
+
+            /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para crear la pregunta -
+             * y respuesta desde el API. */
             FAQEntitie faqEntitie = new FAQEntitie(preguntaIngresada, respuestaIngresada, tipoPrioridadIngresada);
 
-            Call<FAQEntitie> crearNuevoFAQ = faqInterface.crearFAQ(faqEntitie, tokenUsuario);
+            Call<FAQEntitie> crearNuevoFAQ = faqInterface.crearFAQ(faqEntitie, tokenAcceso, tokenRefrescado);
 
             crearNuevoFAQ.enqueue(new Callback<FAQEntitie>() {
-
-                /* Aqui es para saber si hubo una respuesta por parte del API. */
                 @Override
                 public void onResponse(Call<FAQEntitie> call, Response<FAQEntitie> response) {
                     if (response.isSuccessful()) {
-                        //Imprime un mensaje indicando que se pudo hacer el registro.
                         Toast.makeText(AyudaCrearActivity.this,
                                 "¡La nueva pregunta y respuesta se creo exitosamente!", Toast.LENGTH_SHORT).show();
 
                         /* Se resetean las variables globales. Esto por temas de -
-                         * buenas practicas. */
+                         * buenas prácticas. */
                         preguntaIngresada = null;
                         respuestaIngresada = null;
                         tipoPrioridadIngresada = null;
 
-                        /* Esto es para enviarlo al metodo principal -
-                         * de la aplicación móvil. */
                         VistaRegreso();
                     } else {
                         try {
@@ -186,10 +183,10 @@ public class AyudaCrearActivity extends AppCompatActivity {
                             int errorRaw = response.raw().code();
 
                             if(errorRaw == 401) {
+                                AyudaFragment.ayudaPermitirTokenRefrescado = true;
                                 error = " Se finalizo la sesión de su cuenta.";
                             }
 
-                            /* Esto es para imprimir los mensajes de error. */
                             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(AyudaCrearActivity.this);
                             construirAlerta.setIcon(R.drawable.icono_error);
                             construirAlerta.setMessage("Pero en este momento no es posible crear la pregunta debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -201,7 +198,6 @@ public class AyudaCrearActivity extends AppCompatActivity {
 
                             AlertDialog ejecutarMensaje = construirAlerta.create();
                             ejecutarMensaje.show();
-
 
                             /* Este sirve solo para el logcat:
                              * System.out.println(error); */
@@ -227,17 +223,11 @@ public class AyudaCrearActivity extends AppCompatActivity {
                     }
                 }
 
-                /* Aqui es para saber si hubo un fallo en dar la respuesta -
-                 * por parte del API. */
+
                 @Override
                 public void onFailure(Call<FAQEntitie> call, Throwable t) {
-                    /* Sirve para imprimir el mensaje que se recibio -
-                     * anteriormente.
-                     *
-                     * NOTA: Este comando es para ver que fallo, el -
-                     * usuario no lo debe ver:
-                     * Toast.makeText(AyudaCrearActivity.this, t.getLocalizedMessage(),
-                     * Toast.LENGTH_SHORT).show(); */
+                    /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                     * Toast.makeText(AyudaCrearActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                     AlertDialog.Builder construirAlerta = new AlertDialog.Builder(AyudaCrearActivity.this);
                     construirAlerta.setIcon(R.drawable.icono_error);
                     construirAlerta.setMessage("Pero no es posible crear la pregunta en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -255,6 +245,7 @@ public class AyudaCrearActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para validar los datos de la pregunta y respuesta respectivamente.
     private boolean ValidarFAQs(String pregunta, String respuesta, String tipoPrioridad) {
         try {
             if (pregunta.isEmpty() && respuesta.isEmpty() && tipoPrioridad.equals("Seleccione el tipo de prioridad:")) {
@@ -273,6 +264,9 @@ public class AyudaCrearActivity extends AppCompatActivity {
                 return false;
             }
 
+
+            /* Aqui lo se hace es validar si la pregunta tiene los dos signos de -
+             * pregunta respectivamente. */
             Pattern patronPreguntas = Pattern.compile("¿.*\\?");
             Matcher compararPregunta = patronPreguntas.matcher(pregunta);
             if (pregunta.isEmpty() || !compararPregunta.find()) {
@@ -291,6 +285,7 @@ public class AyudaCrearActivity extends AppCompatActivity {
                 return false;
             }
 
+
             if (respuesta.isEmpty()) {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(AyudaCrearActivity.this);
                 construirAlerta.setIcon(R.drawable.icono_advertencia);
@@ -306,6 +301,7 @@ public class AyudaCrearActivity extends AppCompatActivity {
                 ejecutarMensaje.show();
                 return false;
             }
+
 
             if (tipoPrioridad.isEmpty() || tipoPrioridad.equals("Seleccione el tipo de prioridad:")) {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(AyudaCrearActivity.this);
@@ -343,17 +339,15 @@ public class AyudaCrearActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) de regreso al fragmento de ayuda -
+     * respectivamente. */
     private void VistaRegreso() {
-        //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
         Intent intentAyudaFAQ = new Intent(AyudaCrearActivity.this, MenuPrincipalActivity.class);
 
         intentAyudaFAQ.putExtra("Seccion_A_Mostrar", "Ayuda");
 
-        //Le indica que ejecute el hipervinculo.
         startActivity(intentAyudaFAQ);
 
-        /* Sirve para evitar que el usuario se regrese después.
-         * Esto por temas de buenas prácticas. */
         finish();
     }
 }

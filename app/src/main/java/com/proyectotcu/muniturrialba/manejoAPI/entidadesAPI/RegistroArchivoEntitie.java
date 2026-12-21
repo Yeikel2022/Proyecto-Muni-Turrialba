@@ -7,54 +7,71 @@ public class RegistroArchivoEntitie {
     @SerializedName("archivo")
     @Expose
     private String archivo;
+
     @SerializedName("nombre_Archivo")
     @Expose
     private String nombreArchivo;
+
     @SerializedName("formato_Archivo")
     @Expose
     private String formatoArchivo;
+
     @SerializedName("fecha_Subida")
     @Expose
     private String fechaSubida;
+
     @SerializedName("fecha_Actualizacion")
     @Expose
     private String fechaActualizacion;
+
     @SerializedName("fecha_Envio")
     @Expose
     private String fechaEnvio;
+
     @SerializedName("nombre_Originario")
     @Expose
     private String nombreOriginario;
+
     @SerializedName("apellido_1_Originario")
     @Expose
     private String apellido_1_Originario;
+
     @SerializedName("apellido_2_Originario")
     @Expose
     private String apellido_2_Originario;
+
     @SerializedName("correo_Electronico_Originario")
     @Expose
     private String correoElectronico_Originario;
+
     @SerializedName("departamento_Originario")
     @Expose
     private String departamentoOriginario;
+
     @SerializedName("nombre_Destinatario")
     @Expose
     private String nombreDestinatario;
+
     @SerializedName("apellido_1_Destinatario")
     @Expose
     private String apellido_1_Destinatario;
+
     @SerializedName("apellido_2_Destinatario")
     @Expose
     private String apellido_2_Destinatario;
+
     @SerializedName("correo_Electronico_Destinatario")
     @Expose
     private String correoElectronico_Destinatario;
+
     @SerializedName("departamento_Destinatario")
     @Expose
     private String departamentoDestinatario;
+
     @SerializedName("estado_Archivo")
     @Expose
     private String estadoArchivo;
+
 
     public RegistroArchivoEntitie(String archivo, String nombreArchivo, String formatoArchivo, String fechaSubida, String nombreOriginario,
                                   String apellido_1_Originario, String apellido_2_Originario, String correoElectronico_Originario,

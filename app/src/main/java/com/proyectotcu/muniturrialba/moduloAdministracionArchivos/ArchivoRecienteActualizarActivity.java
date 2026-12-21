@@ -47,6 +47,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -57,17 +58,16 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
             segundoApellidoDestinatarioRecorrido, correoDestinatarioRecorrido, departamentoDestinatarioRecorrido, correoDestinatario_RespaldoRecorrido,
             archivoActualizada, nombreArchivoActualizada, formatoArchivoActualizada, nombreDestinatarioActualizada, primerApellidoDestinatarioActualizada,
             segundoApellidoDestinatarioActualizada, correoDestinatarioActualizada, departamentoDestinatarioActualizada, archivoNuevo;
+
     Boolean cambioArchivo;
     ActivityResultLauncher<Intent> launcher;
-
     Gson gson = new Gson();
     Type datosParseado = new TypeToken<String>(){}.getType();
 
-    static String nombreArchivoDestinatarioRespaldo, formatoArchivoDestinatarioRespaldo, fechaSubidaDestinatarioRespaldo,
-            nombreDestinatarioRespaldo, primerApellidoDestinatarioRespaldo,segundoApellidoDestinatarioRespaldo,
-            correoDestinatarioRespaldo, departamentoDestinatarioRespaldo;
-    static String archivoAntiguo, nombreArchivoAntiguo, formatoArchivoAntiguo, nombreUsuarioAntiguo,
-            primerApellidoAntiguo,segundoApellidoAntiguo, correoAntiguo, departamentoAntiguo;
+    static String nombreArchivoDestinatarioRespaldo, formatoArchivoDestinatarioRespaldo, fechaSubidaDestinatarioRespaldo, nombreDestinatarioRespaldo,
+            primerApellidoDestinatarioRespaldo,segundoApellidoDestinatarioRespaldo, correoDestinatarioRespaldo, departamentoDestinatarioRespaldo;
+    static String archivoAntiguo, nombreArchivoAntiguo, formatoArchivoAntiguo, nombreUsuarioAntiguo, primerApellidoAntiguo,segundoApellidoAntiguo,
+            correoAntiguo, departamentoAntiguo;
     static String archivo, nombreArchivo, formatoArchivo;
     static int puntoTipoArchivo;
 
@@ -75,7 +75,7 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
     public static Boolean segundaAutorizacion_ArchivoActualizar = false;
 
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+    //Interfaz que contiene los métodos de la entidad archivo.
     RegistroArchivoInterface registroArchivoInterface;
 
 
@@ -95,21 +95,20 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
         archivoRecienteActualizarBinding.txtMensajeActualizarArchivoReciente.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            SharedPreferences archivoXML = getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el nombre, los apellidos, el -
+             * correo electrónico y el departamento respectivamente. */
+            SharedPreferences archivoXML = getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
-
-            Intent recuperarArchivoReciente = getIntent();
 
             String campoNombreOriginario = json.optString("nombre");
             String campoPrimerApellidoOriginario = json.optString("primer_Apellido");
@@ -117,8 +116,10 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
             String campoCorreoOriginario = json.optString("correo");
             String campoDepartamentoOriginario = json.optString("departamento");
 
-            /* Esta parte es donde se obtiene toda la información del registro de archivo que fue -
-             * seleccionado previamente. */
+
+            /* Aqui lo que se hace es mostrar los datos que tiene el registro de archivo que fue seleccionado -
+             * anteriormente. */
+            Intent recuperarArchivoReciente = getIntent();
             archivoRecorrido = recuperarArchivoReciente.getStringExtra("archivo_Destinatario");
             nombreArchivoRecorrido = recuperarArchivoReciente.getStringExtra("nombreArchivo_Destinatario");
             formatoArchivoRecorrido = recuperarArchivoReciente.getStringExtra("formatoArchivo_Destinatario");
@@ -131,11 +132,15 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
             correoDestinatarioRecorrido = recuperarArchivoReciente.getStringExtra("correoElectronico_Destinatario");
             departamentoDestinatarioRecorrido = recuperarArchivoReciente.getStringExtra("departamento_Destinatario");
 
-            /* Aqui lo que se hace es obtener el correo original que el usuario habia traido previamente, esto para poderlo -
-             * enviar al API y que este sepa cual registro es el que se esta actualizando, porque si no, entonces no se podria -
-             * ejecutar bien la actualización de dicho registro que se selecciono anteriormente. */
-            correoDestinatario_RespaldoRecorrido = recuperarArchivoReciente.getStringExtra("correoElectronico_Destinatario_Respaldo");
 
+            /* Aqui lo que se hace es obtener el correo original que el usuario(a) habia traido previamente, esto para poderlo -
+             * enviar al API y que este sepa cual registro es el que se esta actualizando, porque si no, entonces no se podria -
+             * ejecutar bien la actualización de dicho registro que se selecciono anteriormente.
+             *
+             * Además, también se esta validando si la variable: "correoDestinatario_RespaldoRecorrido" es distinto a nulo, y -
+             * si lo es, entonces se obtendrian los datos originales que están relacionados al archivo que habia sido seleccionado -
+             * anteriormente, lo cual, indicaria que el usuario originario(a) no selecciono un nuevo archivo respectivamente. */
+            correoDestinatario_RespaldoRecorrido = recuperarArchivoReciente.getStringExtra("correoElectronico_Destinatario_Respaldo");
             if(correoDestinatario_RespaldoRecorrido != null) {
                 nombreArchivoDestinatarioRespaldo = gson.toJson(nombreArchivoRecorrido);
                 formatoArchivoDestinatarioRespaldo = gson.toJson(formatoArchivoRecorrido);
@@ -149,16 +154,17 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                 correoDestinatarioRespaldo = gson.toJson(correoDestinatario_RespaldoRecorrido);
             }
 
-            /* Aqui lo que se hace es obtener los datos originales que están relacionados al archivo, lo cual, indicaria -
-             * que el usuario originario no selecciono un nuevo archivo respectivamente. */
+            /* Aqui lo que se hace es obtener los datos originales del archivo que habia sido seleccionado -
+             * previamente (osea, cuando le dio en el botón de: "Seleccionar Archivo"), lo cual indicaria -
+             * que el usuario originario(a) no selecciono un nuevo archivo respectivamente. */
             if(segundaAutorizacion_ArchivoActualizar != false) {
                 archivoRecorrido = gson.fromJson(archivoAntiguo, datosParseado);
                 nombreArchivoRecorrido = gson.fromJson(nombreArchivoAntiguo, datosParseado);
                 formatoArchivoRecorrido = gson.fromJson(formatoArchivoAntiguo, datosParseado);
             }
 
-            /* Aqui lo que se hace es obtener los datos originales que están relacionados al usuario destinatario, lo cual, -
-             * indicaria que el usuario originario no selecciono un nuevo destinatario respectivamente. */
+            /* Aqui lo que se hace es obtener los datos originales que están relacionados al usuario destinatario(a), lo cual, -
+             * indicaria que el usuario originario(a) no selecciono un nuevo destinatario(a) respectivamente. */
             if(autorizacionArchivoActualizar != false) {
                 nombreDestinatarioRecorrido = gson.fromJson(nombreUsuarioAntiguo, datosParseado);
                 primerApellidoDestinatarioRecorrido = gson.fromJson(primerApellidoAntiguo, datosParseado);
@@ -168,19 +174,21 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                 departamentoDestinatarioRecorrido = gson.fromJson(departamentoAntiguo, datosParseado);
             }
 
-            /* Aqui lo que se hace es obtener el nuevo archivo que selecciono el usuario originario, esto para poder compartirlo -
-             * al usuario destinario respectivamente. */
+            /* Aqui lo que se hace es obtener el nuevo archivo que selecciono el usuario originario(a), esto para poder compartirlo -
+             * al usuario destinario(a) respectivamente. */
             launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if(result.getResultCode() == Activity.RESULT_OK) {
                     Intent datos = result.getData();
 
-                    /* Se resetean estas variables para evitar posibles enredos con la información que esta relacionada con el archivo -
-                     * que se selecciono. Además de ser una buena práctica. */
+                    //Se resetean estas variables para evitar posibles enredos. Además de ser una buena práctica.
                     archivo = null;
                     nombreArchivo = null;
                     formatoArchivo = null;
                     puntoTipoArchivo = 0;
 
+                    /* Aqui lo que se esta haciendo es validar si los datos del archivo seleccionado son -
+                     * distintos a nulo, si resulta que si, entonces se tomaria el uri de ese archivo y -
+                     * se obtendria tanto su nombre, como de su tipo de formato y uri respectivamente. */
                     if(datos != null) {
                         Uri uriArchivoSeleccionado = datos.getData();
                         Cursor cursor = getContentResolver().query(uriArchivoSeleccionado, null, null, null, null);
@@ -195,10 +203,15 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                                 formatoArchivo = nombreArchivo.substring(puntoTipoArchivo + 1).toUpperCase();
                             }
 
+                            /* Aqui lo que se hace es darles el permiso de lectura de forma manual, ya que esto evita un error -
+                             * cuando se ejecuta la actualización del archivo. Además de guardar ese mismo archivo seleccionado -
+                             * por si el usuario(a) desea agregar un nuevo destinatario(a) y así evitar que se pierda dicho -
+                             * archivo seleccionado. */
                             getContentResolver().takePersistableUriPermission(uriArchivoSeleccionado, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             archivo = gson.toJson(uriArchivoSeleccionado.toString());
                             cambioArchivo = true;
 
+                            //Aqui lo que se hace es mostrar los datos del archivo seleccionado respectivamente.
                             archivoRecienteActualizarBinding.txtArchivoActualizarArchivoReciente.setText(uriArchivoSeleccionado.toString());
                             archivoRecienteActualizarBinding.txtNombreArchivoActualizarArchivoReciente.setText(nombreArchivo.substring(0, puntoTipoArchivo));
                             archivoRecienteActualizarBinding.txtFormatoArchivoActualizarArchivoReciente.setText(formatoArchivo);
@@ -207,18 +220,20 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                 }
             });
 
+            /* Aqui lo que se esta haciendo es colocarle la capacidad de mover el texto hacia la derecha y hacia la izquierda -
+             * respectivamente. */
             archivoRecienteActualizarBinding.txtArchivoActualizarArchivoReciente.setMovementMethod(new ScrollingMovementMethod());
             archivoRecienteActualizarBinding.txtNombreArchivoActualizarArchivoReciente.setMovementMethod(new ScrollingMovementMethod());
             archivoRecienteActualizarBinding.txtArchivoActualizarArchivoReciente.setLongClickable(false);
             archivoRecienteActualizarBinding.txtNombreArchivoActualizarArchivoReciente.setLongClickable(false);
 
-            /* Aqui lo que se hace es obtener el archivo original que el usuario habia seleccionado previamente, tanto su nombre como su -
-             * tipo de formato. Esto se debe a que cuando el usuario, indepedientemente seleccionaba o no un usuario destinatario, la -
-             * información de ese archivo desaparecia. Por lo que se coloco esta validación para recuperar dicha información respectivamente.
+            /* Aqui lo que se hace es obtener el archivo original que el usuario(a) habia seleccionado previamente, esto tanto su nombre como -
+             * de su tipo de formato y uri. Esto debido a que cuando el usuario(a), indepedientemente seleccionaba o no un usuario destinatario(a), -
+             * la información de ese archivo desaparecia. Por lo que se coloco esta validación para recuperar dicha información respectivamente.
              *
-             * Ahora, si resulta que es nulo, quiere decir que el usuario no ha seleccionado todavia ningún archivo, lo que quiere decir que -
-             * recien esta entrando en la clase de ArchivoRecienteActualizarActivity, por lo que se mostraria la información de ese registro -
-             * que el usuario originario seleccciono para actualizarlo. */
+             * Ahora, si resulta que es nulo, quiere decir que el usuario(a) no ha seleccionado todavia ningún archivo, lo que quiere decir que -
+             * recien esta entrando en la clase de: "ArchivoRecienteActualizarActivity", por lo que se mostraria la información de ese registro -
+             * que el usuario originario(a) seleccciono para actualizarlo. */
             if (archivo != null) {
                 Uri uriArchivoSeleccionado = Uri.parse(gson.fromJson(archivo, datosParseado));
                 cambioArchivo = true;
@@ -230,24 +245,28 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
             } else {
                 cambioArchivo = false;
 
-                //Aqui lo que se hace es colocar la información del usuario destinatario en sus respectivos campos.
                 archivoRecienteActualizarBinding.txtArchivoActualizarArchivoReciente.setText(archivoRecorrido);
                 archivoRecienteActualizarBinding.txtNombreArchivoActualizarArchivoReciente.setText(nombreArchivoRecorrido);
                 archivoRecienteActualizarBinding.txtFormatoArchivoActualizarArchivoReciente.setText(formatoArchivoRecorrido);
             }
 
-            //Aqui lo que se hace es colocar la información del usuario destinatario en sus respectivos campos.
+
+            /* Aqui lo que se hace es colocar la información del usuario originario y destinatario(a) en sus respectivos -
+             * campos. */
             archivoRecienteActualizarBinding.txtNombreUsuarioDestinatarioActualizarArchivoReciente.setText(nombreDestinatarioRecorrido);
             archivoRecienteActualizarBinding.txtApellido1UsuarioDestinatarioActualizarArchivoReciente.setText(primerApellidoDestinatarioRecorrido);
             archivoRecienteActualizarBinding.txtApellido2UsuarioDestinatarioActualizarArchivoReciente.setText(segundoApellidoDestinatarioRecorrido);
             archivoRecienteActualizarBinding.txtCorreoUsuarioDestinatarioActualizarArchivoReciente.setText(correoDestinatarioRecorrido);
             archivoRecienteActualizarBinding.txtDepartamentoUsuarioDestinatarioActualizarArchivoReciente.setText(departamentoDestinatarioRecorrido);
 
-            archivoRecienteActualizarBinding.btnSeleccionarUsuarioDestinatarioActualizarArchivoReciente.setOnClickListener(v -> VistaAñadirDestinario(archivoRecorrido, nombreArchivoRecorrido, formatoArchivoRecorrido,
-                    nombreDestinatarioRecorrido, primerApellidoDestinatarioRecorrido, segundoApellidoDestinatarioRecorrido, correoDestinatarioRecorrido, departamentoDestinatarioRecorrido));
+
+            //Aqui se define los botones de seleccionar un destinatario(a), un archivo y actualizar respectivamente:
+            archivoRecienteActualizarBinding.btnSeleccionarUsuarioDestinatarioActualizarArchivoReciente.setOnClickListener(v -> VistaActualizarDestinario(archivoRecorrido, nombreArchivoRecorrido,
+                    formatoArchivoRecorrido, nombreDestinatarioRecorrido, primerApellidoDestinatarioRecorrido, segundoApellidoDestinatarioRecorrido, correoDestinatarioRecorrido, departamentoDestinatarioRecorrido));
 
             archivoRecienteActualizarBinding.btnSeleccionarArchivoActualizarArchivoReciente.setOnClickListener(v -> VistaActualizarArchivo());
-            archivoRecienteActualizarBinding.btnActualizarArchivoReciente.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ArchivoRecienteActualizarActivity.this);
+            archivoRecienteActualizarBinding.btnActualizarArchivoReciente.setOnClickListener(v -> {
+                AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ArchivoRecienteActualizarActivity.this);
                 construirAlerta.setIcon(R.drawable.icono_actualizar);
                 construirAlerta.setMessage("¿Esta completamente seguro(a) de actualizar este registro de archivo respectivamente?")
                         .setTitle("Actualizar Registro Archivo.");
@@ -255,7 +274,7 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                 construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        ActualizarRegistroArchivo(tokenGuardado, campoNombreOriginario, campoPrimerApellidoOriginario,
+                        ActualizarRegistroArchivo(tokenAccesoGuardado, tokenRefrescadoGuardado, campoNombreOriginario, campoPrimerApellidoOriginario,
                                 campoSegundoApellidoOriginario, campoCorreoOriginario, campoDepartamentoOriginario);
                     }
                 });
@@ -308,7 +327,7 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -354,7 +373,9 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
     }
 
 
-    private void ActualizarRegistroArchivo(String tokenUsuario, String nombreOriginario, String primerApellidoOriginario,
+    /* Metodo que sirve para actualizar un registro de archivo dentro de la aplicación -
+     * móvil respectivamente. */
+    private void ActualizarRegistroArchivo(String tokenAcceso, String tokenRefrescado, String nombreOriginario, String primerApellidoOriginario,
                                            String segundoApellidoOriginario, String correoOriginario, String departamentoOriginario) {
         try {
             archivoActualizada = archivoRecienteActualizarBinding.txtArchivoActualizarArchivoReciente.getText().toString().trim();
@@ -376,7 +397,15 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                     correoDestinatarioActualizada, departamentoDestinatarioActualizada);
 
             if(respuestaValidacion != false) {
+
+                /* Aqui lo que se esta haciendo es validar si el usuario(a) cambio el archivo que habia seleccionado -
+                 * por uno nuevo, y si no, entonces mantendra el archivo para la actualización, esto se hace para -
+                 * evitar que de un error en dado caso que el usuario(a) no haya cambiado el archivo respectivamente. */
                 if(cambioArchivo != false) {
+
+                    /* Aqui lo que se esta haciendo es leer el archivo que fue seleccionado, pasar los bytes de ese archivo en una -
+                     * variable de tipo: "ByteArrayOutputStream" y luego guardarlos en una lista llamada: "datosArchivo", esto para -
+                     * poderlo codificar en una base 64 y así evitar perder dichos bytes que pertenecen a ese archivo. */
                     InputStream lectorDatos = getContentResolver().openInputStream(Uri.parse(archivoActualizada));
                     ByteArrayOutputStream cajita = new ByteArrayOutputStream();
 
@@ -395,14 +424,24 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                     archivoNuevo = archivoActualizada;
                 }
 
-                registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(this);
+                /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+                 * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+                 * como tal el que se debe de usar en primera instancia es el token de acceso. */
+                if(ArchivoRecienteFragment.archivoPermitirTokenRefrescado == false) {
+                    registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(this, false);
 
+                } else {
+                    registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(this, true);
+                }
+
+                /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para actualizar el registro de -
+                 * archivo desde el API. */
                 RegistroArchivoEntitie registroArchivoEntitie = new RegistroArchivoEntitie(archivoNuevo, nombreArchivoActualizada, formatoArchivoActualizada, fechaSubidaDestinatarioAntiguo,
                         nombreOriginario, primerApellidoOriginario, segundoApellidoOriginario, correoOriginario, departamentoOriginario, nombreDestinatarioActualizada,
                         primerApellidoDestinatarioActualizada, segundoApellidoDestinatarioActualizada, correoDestinatarioActualizada, departamentoDestinatarioActualizada,
                         null);
 
-                Call<Boolean> actualizarRegistroArchivo = registroArchivoInterface.actualizarRegistroArchivo(registroArchivoEntitie, correoDestinatarioAntiguo, tokenUsuario);
+                Call<Boolean> actualizarRegistroArchivo = registroArchivoInterface.actualizarRegistroArchivo(registroArchivoEntitie, correoDestinatarioAntiguo, tokenAcceso, tokenRefrescado);
 
                 actualizarRegistroArchivo.enqueue(new Callback<Boolean>() {
                     @Override
@@ -411,6 +450,8 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                             Toast.makeText(ArchivoRecienteActualizarActivity.this,
                                     "¡El registro del archivo se actualizo exitosamente!", Toast.LENGTH_SHORT).show();
 
+                            /* Se resetean las variables globales. Esto por temas de -
+                             * buenas prácticas. */
                             archivoRecorrido = null;
                             nombreArchivoRecorrido = null;
                             formatoArchivoRecorrido = null;
@@ -465,10 +506,13 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                             VistaRegreso();
                         } else {
                             try {
+                                /* Esto permite leer el error del Body, de modo -
+                                 * que sirva en el debug. */
                                 String error = response.errorBody().string();
                                 int errorRaw = response.raw().code();
 
                                 if(errorRaw == 401) {
+                                    ArchivoRecienteFragment.archivoPermitirTokenRefrescado = true;
                                     error = " Se finalizo la sesión de su cuenta.";
                                 }
 
@@ -484,7 +528,15 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
                                 AlertDialog ejecutarMensaje = construirAlerta.create();
                                 ejecutarMensaje.show();
 
+                                /* Este sirve solo para el logcat:
+                                 * System.out.println(error); */
                             } catch (Exception error) {
+                                /* El printStackTrace(), sirve para aspectos de depuración.
+                                 * Esto debido a que ayuda a entender donde y porque ocurrio -
+                                 * un error durante la ejecución del proyecto. En este caso -
+                                 * las excepciones respectivamente.
+                                 *
+                                 * error.printStackTrace(); */
                                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ArchivoRecienteActualizarActivity.this);
                                 construirAlerta.setIcon(R.drawable.icono_error);
                                 construirAlerta.setMessage("Pero no es posible actualizar el registro del archivo en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -503,6 +555,8 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(Call<Boolean> call, Throwable t) {
+                        /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                         * Toast.makeText(ArchivoRecienteActualizarActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ArchivoRecienteActualizarActivity.this);
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero no es posible actualizar el registro del archivo en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -557,6 +611,7 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para validar los datos del registro de archivo respectivamente.
     private boolean ValidarRegistroArchivo(boolean archivoCambio, String archivo, String nombreArchivo, String formatoArchivo, String nombreOriginario, String primerApellidoOriginario,
                                            String segundoApellidoOriginario, String correoOriginario, String departamentoOriginario, String nombreDestinatario,
                                            String primerApellidoDestinatario, String segundoApellidoDestinatario, String correoDestinatario, String departamentoDestinatario) {
@@ -785,8 +840,9 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
     }
 
 
-    private void VistaAñadirDestinario(String archivoActual, String nombreArchivoActual, String formatoArchivoActual, String nombreActual,
-                                       String primerApellidoActual, String segundoApellidoActual, String correoActual, String departamentoActual) {
+    //Metodo que sirve para cambiar el usuario destinatario(a) que está actualmente por uno nuevo respectivamente.
+    private void VistaActualizarDestinario(String archivoActual, String nombreArchivoActual, String formatoArchivoActual, String nombreActual,
+                                           String primerApellidoActual, String segundoApellidoActual, String correoActual, String departamentoActual) {
 
         /* Se resetean estas variables para evitar posibles enredos, y también porque es -
          * una buena práctica. */
@@ -804,18 +860,17 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
         autorizacionArchivoActualizar = false;
         segundaAutorizacion_ArchivoActualizar = false;
 
-        /* Aqui lo que se hace con estas validaciones es ver si los datos del usuario destinatario y su archivo son -
-         * distintos a nulo, si es así, entonces se guardarian en unas variables globales para tenerlos ahi temporalmente, -
-         * en dado caso que el usuario originario quiera añadir un usuario destinatario. */
+        /* Aqui lo que se hace es validar si tanto los datos del archivo como del usuario destinatario(a) son -
+         * distintos a nulo, si es así, entonces se guardarian en unas variables globales para tenerlos ahi -
+         * temporalmente, esto en dado caso que el usuario originario(a) quiera cambiar el destinatario(a) -
+         * que está actualmente por uno nuevo. */
         if(archivoActual != null && nombreArchivoActual != null && formatoArchivoActual != null) {
             archivoAntiguo = gson.toJson(archivoActual);
             nombreArchivoAntiguo = gson.toJson(nombreArchivoActual);
             formatoArchivoAntiguo = gson.toJson(formatoArchivoActual);
         }
 
-        if(nombreActual != null && primerApellidoActual != null && segundoApellidoActual != null &&
-                correoActual != null && departamentoActual != null) {
-
+        if(nombreActual != null && primerApellidoActual != null && segundoApellidoActual != null && correoActual != null && departamentoActual != null) {
             nombreUsuarioAntiguo = gson.toJson(nombreActual);
             primerApellidoAntiguo = gson.toJson(primerApellidoActual);
             segundoApellidoAntiguo = gson.toJson(segundoApellidoActual);
@@ -825,7 +880,6 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
         }
 
         Intent intentUsuarioEmpleado = new Intent(ArchivoRecienteActualizarActivity.this, UsuarioEmpleadoActivity.class);
-
         intentUsuarioEmpleado.putExtra("Tipo_De_Accion", "Actualizar_ArchivoReciente");
         intentUsuarioEmpleado.putExtra("Regresar", "ArchivoRecienteActualizar");
 
@@ -835,11 +889,11 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para cambiar el archivo actual por uno nuevo respectivamente.
     private void VistaActualizarArchivo() {
         try {
             Intent intentSeleccionarArchivo = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-
-            intentSeleccionarArchivo.setType("*/*");
+            intentSeleccionarArchivo.setType("application/pdf");
             intentSeleccionarArchivo.addCategory(Intent.CATEGORY_OPENABLE);
 
             launcher.launch(intentSeleccionarArchivo);
@@ -883,6 +937,8 @@ public class ArchivoRecienteActualizarActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) de regreso al fragmento de archivo reciente -
+     * respectivamente. */
     private void VistaRegreso() {
         Intent intentArchivoReciente = new Intent(ArchivoRecienteActualizarActivity.this, AdministracionArchivosActivity.class);
 

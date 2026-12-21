@@ -15,221 +15,129 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MuniTurrialba"
         android:usesCleartextTraffic="true">
-        <!-- Esto es para que la aplicación permita el uso a:
-             HTTP, pero por el momento no esta permitido usarlo.
-             Pero como tal, despues de eso el que si se deberia -
-             usar seria el: HTTPS.
+        <!-- Esto es para que la aplicación móvil permita el uso del protocolo: HTTP respectivamente. -->
 
-             Por lo que solo se usaria ese para el desarrollo, después -
-             hay que configurarlo para que acepte solo HTTPS y realice -
-             transacciones bajo ese protocolo en producción. -->
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ArchivoRecienteActualizarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
+        <!-- Estos activities sirven para indicarle al manifest donde estan las vistas que fueron creadas. Además, esto -
+             si o si es necesario, ya que le permite a la aplicación saber donde esta esa pantalla (o vista), y si no lo -
+             sabe, entonces ocurriria un error y se cerraria la aplicación móvil, de ahi el porque es muy importante -
+             indicarlo respectivamente. -->
         <activity
             android:name=".moduloAdministracionArchivos.ArchivoRecienteActualizarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ArchivoRecienteCrearActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloAdministracionArchivos.ArchivoRecienteCrearActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReporteSalarioEditarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReporteSalarioEditarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReporteSalarioInfoActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReporteSalarioInfoActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReporteSalarioGenerarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReporteSalarioGenerarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReportePermisoTiempoEditarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReportePermisoTiempoEditarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReportePermisoTiempoInfoActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReportePermisoTiempoInfoActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReportePermisoTiempoGenerarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReportePermisoTiempoGenerarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReporteUsuarioEditarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReporteUsuarioEditarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReporteUsuarioInfoActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReporteUsuarioInfoActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReporteUsuarioGenerarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReporteUsuarioGenerarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ControlSalarioActualizarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.ControlSalarioActualizarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ControlSalarioCrearActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.ControlSalarioCrearActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "UsuarioEmpleadoActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.UsuarioEmpleadoActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "PermisoTiempoActualizarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.PermisoTiempoActualizarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "PermisoTiempoCrearActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.PermisoTiempoCrearActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "PermisosUsuarioEmpleadoActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.PermisosUsuarioEmpleadoActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "EmpleadoActualizarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.EmpleadoActualizarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "EmpleadoCrearActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.EmpleadoCrearActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "AyudaActualizarActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".index.AyudaActualizarActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "AyudaCrearActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".index.AyudaCrearActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "AdministracionArchivosActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloAdministracionArchivos.AdministracionArchivosActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ReporteriaActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloReporteria.ReporteriaActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "ControlEmpleadosActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".moduloEmpleados.ControlEmpleadosActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "CambiarPasswordActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".index.CambiarPasswordActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "CodigoRecuperacionActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".index.CodigoRecuperacionActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "RecuperarPasswordActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".index.RecuperarPasswordActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "MenuPrincipalActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa pantalla
-             (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".index.MenuPrincipalActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "RegistroActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa
-             pantalla (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".index.RegistroActivity"
             android:exported="false" />
 
-        <!-- Esto es para indicarle al manifest donde esta la vista: "MainActivity".
-             Esto si o si es necesario porque si no la app no sabra donde esta esa
-             pantalla (vista), lo que daria un error en el mismo. -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -239,6 +147,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+
+        <!-- Esto sirve para crear carpetas de almacenamiento y guardar ahi mismo, aquellos reportes que crearia el -
+             usuario(a), esto tanto en el cache de la aplicación móvil, como también en el almacenamiento externo del -
+             dispositivo del usuario(a) respectivamente. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

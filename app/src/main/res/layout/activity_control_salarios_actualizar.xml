@@ -7,7 +7,6 @@
     android:layout_height="match_parent"
     android:background="@drawable/turrialba">
 
-
     <ImageView
         android:id="@+id/id_img_bienvenidaActualizarSalarios"
         android:layout_width="282dp"
@@ -195,7 +194,7 @@
                     android:id="@+id/btn_ActualizarSalarios"
                     android:layout_width="199dp"
                     android:layout_height="63dp"
-                    android:layout_marginStart="75dp"
+                    android:layout_marginStart="80dp"
                     android:layout_marginTop="20dp"
                     android:background="@drawable/custom_buttons"
                     android:checked="true"
@@ -214,6 +213,24 @@
                     app:iconSize="40dp"
                     app:iconTint="@color/black" />
 
+                <TextView
+                    android:id="@+id/txt_informacionFechaSalariosActualizado"
+                    android:layout_width="320dp"
+                    android:layout_height="55dp"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/custom_information"
+                    android:fontFamily="sans-serif"
+                    android:paddingStart="0dp"
+                    android:paddingTop="1dp"
+                    android:text="@string/InformacionFecha_PermisosTiempo"
+                    android:textAlignment="center"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textColor="@color/black"
+                    android:textSize="20sp"
+                    android:textStyle="bold|italic"
+                    android:typeface="normal" />
+
                 <ImageView
                     android:id="@+id/img_fotoActualizarSalarios"
                     android:layout_width="304dp"
@@ -226,8 +243,8 @@
 
                 <TextView
                     android:id="@+id/txt_MensajeActualizarSalarios"
-                    android:layout_width="328dp"
-                    android:layout_height="201dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
                     android:layout_alignTop="@+id/id_SeccionesCrearSalarios"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
@@ -236,36 +253,16 @@
                     android:fontFamily="sans-serif"
                     android:textAlignment="center"
                     android:textColor="@color/black"
-                    android:textSize="30sp"
+                    android:textSize="25sp"
                     android:textStyle="bold"
                     android:typeface="normal"
                     android:visibility="gone" />
+
             </LinearLayout>
+
         </ScrollView>
 
-
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/txt_informacionFechaSalariosActualizado"
-        android:layout_width="320dp"
-        android:layout_height="55dp"
-        android:background="@drawable/custom_information"
-        android:fontFamily="sans-serif"
-        android:paddingStart="0dp"
-        android:paddingTop="1dp"
-        android:text="@string/InformacionFecha_PermisosTiempo"
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
-        android:textColor="@color/black"
-        android:textSize="20sp"
-        android:textStyle="bold|italic"
-        android:typeface="normal"
-        app:layout_constraintBottom_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/id_SeccionesActualizarSalarios" />
-
 
     <View
         android:id="@+id/id_VistaDerechosCopy"
@@ -275,33 +272,15 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/txt_informacionFechaSalariosActualizado" />
+        app:layout_constraintTop_toBottomOf="@+id/id_SeccionesActualizarSalarios" />
 
     <TextView
         android:id="@+id/txt_DerechosCopy"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
         android:fontFamily="sans-serif"
-        android:text="© Copyright - Municipalidad de Turrialba."
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
-        android:textColor="@color/black"
-        android:textSize="18sp"
-        android:textStyle="bold|italic"
-        android:typeface="normal"
-        app:layout_constraintBottom_toTopOf="@+id/txt_DerechosCopy1"
-        app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintVertical_bias="0.65" />
-
-    <TextView
-        android:id="@+id/txt_DerechosCopy1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:fontFamily="sans-serif"
-        android:text="Todos los derechos reservados."
+        android:text="@string/DerechosAutor"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -310,7 +289,7 @@
         android:typeface="normal"
         app:layout_constraintBottom_toBottomOf="@+id/id_VistaDerechosCopy"
         app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintHorizontal_bias="0.495"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy" />
+        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
+        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

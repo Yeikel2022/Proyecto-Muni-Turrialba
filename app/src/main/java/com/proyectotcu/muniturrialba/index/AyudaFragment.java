@@ -4,7 +4,6 @@ import static android.view.View.GONE;
 import static android.view.View.TEXT_ALIGNMENT_VIEW_START;
 import static android.view.View.VISIBLE;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -13,6 +12,7 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 
 import androidx.fragment.app.Fragment;
@@ -48,14 +48,14 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class AyudaFragment extends Fragment {
 
     //Variables globales para esta clase.
-    Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, TamañoLetraContenido,
-            margenContenido, margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido,
-            paddingEndContenido;
-    TextView txtPregunta, txtRespuesta, txtTipoPrioridad, campoPregunta, campoRespuesta,
-             campoTipoPrioridad, txtMensaje;
+    Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, TamañoLetraContenido, margenContenido,
+            margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido, paddingEndContenido;
+    TextView txtPregunta, txtRespuesta, txtTipoPrioridad, campoPregunta, campoRespuesta, campoTipoPrioridad,
+             txtMensaje;
     Button botonCrear, botonActualizar, botonEliminar;
 
     TableRow.LayoutParams parametrosContenido, parametrosCheckBox;
@@ -66,31 +66,20 @@ public class AyudaFragment extends Fragment {
     TableLayout tblTablaAyuda;
     ImageView logitoAyuda;
     SearchView buscadorAyuda;
-    static Boolean mensajePermisosAyuda = false;
     List<FAQEntitie> datosOrdenados;
+
+    static Boolean mensajePermisosAyuda = false;
+    protected static Boolean ayudaPermitirTokenRefrescado = false;
 
 
     //Interfaz que contiene los métodos de la entidad FAQ.
     FAQInterface faqInterface;
 
 
-    /* A diferencia de las actividades, al ser esto un fragmento, no se -
-     * puede usar el ViewBinding para acceder a los recursos de una forma -
-     * más sencilla, por lo que se hizo de la manera manual respectivamente. */
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
 
-        /* Lo primero seria obtener el fragmento que esta relacionado -
-         * al perfil y también los botones que estan relacionados a los -
-         * permisos, la foto de perfil y la capacidad de cerrar sesión -
-         * dentro de la aplicación móvil respectivamente.
-         *
-         * Además de los textos que contienen el nombre, los apellidos, el correo -
-         * y el mensaje de error o de negación (se refiere a la autorización de -
-         * permisos). Asimismo, también se ocultarian todos los botones y textos -
-         * para evitar cualquier situación de que alguien logre saltarse la validación -
-         * de los roles. */
         View view = inflater.inflate(R.layout.fragment_ayuda, container, false);
         logitoAyuda = view.findViewById(R.id.img_fotoAyuda);
         buscadorAyuda = view.findViewById(R.id.sv_buscarTipoPrioridad);
@@ -114,49 +103,28 @@ public class AyudaFragment extends Fragment {
         txtMensaje.setVisibility(GONE);
 
         try {
-            /* Luego, lo segundo seria acceder al archivo XML que tiene como nombre: -
-             * "Archivo_Autenticacion", esto de forma privada. Y, si sucede que no -
-             * esta creado, entonces el sistema lo crearia automaticamente. */
-            SharedPreferences archivoXML = getActivity().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el rol y los permisos de -
+             * autorización respectivamente. */
+            SharedPreferences archivoXML = getActivity().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            /* Después, lo tercero seria obtener un texto llamado: "JWT_token", el cual esta dentro -
-             * del archivo que tiene como nombre: "Archivo_Autenticacion". Esto porque en dicho texto -
-             * esta guardado el token que el usuario recibio por parte del API.
-             *
-             * Ahora, si resulta que en dicho texto no hay nada, entonces mandaria como respuesta un -
-             * nulo respectivamente. */
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            /* Aqui lo que se esta haciendo es crear una lista con todas las partes -
-             * separadas que contiene el token recibido por parte del API. Esto por -
-             * medio del comando: "split("\\.")", el cual nos ayuda a separar dicho -
-             * token por los puntos que contiene, de ahi el \\., ya que es una expre-
-             * sión regular que nos permite realizar esa acción respectivamente. */
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            /* Aqui lo que se esta haciendo es decodificar la parte que contiene los -
-             * claims del token, esto porque se necesita saber principalmente el rol -
-             * y los permisos de dicho usuario. */
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
-            /* Aqui lo que se esta haciendo crear un objeto de tipo JSON -
-             * para poder almacenar correctamente los datos que fueron gu -
-             * ardados en la variable: "cuerpoToken". Esto porque el token -
-             * en si, esta en un formato JSON respectivamente. */
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
-            /* Después de crear ese objeto, entonces lo que se haria es -
-             * guardar el rol y los permisos del usuario que inicio sesión en el campo respectivo, de modo que así se -
-             * puedan utilizar para validar cuales opciones puede acceder -
-             * y también para verificar si dicho usuario tiene la autorización -
-             * necesaria respectivamente. */
             Integer campoRol = Integer.parseInt(json.optString("rol"));
             Boolean campoPermisoLeer = Boolean.parseBoolean(json.optString("permiso_Leer"));
             Boolean campoPermisoCrear = Boolean.parseBoolean(json.optString("permiso_Crear"));
             Boolean campoPermisoActualizar = Boolean.parseBoolean(json.optString("permiso_Actualizar"));
             Boolean campoPermisoEliminar = Boolean.parseBoolean(json.optString("permiso_Eliminar"));
+
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                buscadorAyuda.setTooltipText("Sirve para buscar el tipo de prioridad que esta relacionada a una pregunta respectivamente. ");
+            }
 
             buscadorAyuda.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
                 @Override
@@ -166,7 +134,7 @@ public class AyudaFragment extends Fragment {
 
                 @Override
                 public boolean onQueryTextSubmit(String query) {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, query);
+                    BuscarPrioridad(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
                     buscadorAyuda.clearFocus();
                     return true;
                 }
@@ -175,7 +143,7 @@ public class AyudaFragment extends Fragment {
             buscadorAyuda.setOnCloseListener(new SearchView.OnCloseListener() {
                 @Override
                 public boolean onClose() {
-                    BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
+                    BuscarPrioridad(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
                     buscadorAyuda.clearFocus();
                     buscadorAyuda.setIconifiedByDefault(true);
                     return false;
@@ -183,24 +151,24 @@ public class AyudaFragment extends Fragment {
             });
 
 
-            /* Aqui lo que se esta haciendo es validar si el usuario tiene el rol: "Moderador" -
-             * o "Administrador". Y si no, entonces no lo dejaria acceder a las opciones del -
-             * perfil. */
+            /* Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Moderador" o -
+             * "Administrador". */
             if (campoRol == 1 || campoRol == 2) {
-                Integer respuestaPermisos = ValidarPermisosAdmin(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar);
+                Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar);
 
                 if (respuestaPermisos == 5) {
                     botonCrear.setOnClickListener(v -> VistaCrearAyudaFAQ());
                     botonActualizar.setOnClickListener(v -> VistaActualizarAyudaFAQ());
-                    botonEliminar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
-                        construirAlerta.setIcon(R.drawable.icono_advertencia);
+                    botonEliminar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                        construirAlerta.setIcon(R.drawable.icono_eliminar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar esta pregunta de forma permanentemente?")
                                 .setTitle("Eliminar FAQ.");
 
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
-                                EliminarAyudaFAQ(tokenGuardado);
+                                EliminarAyudaFAQ(tokenAccesoGuardado, tokenRefrescadoGuardado);
                             }
                         });
 
@@ -215,19 +183,18 @@ public class AyudaFragment extends Fragment {
                         ejecutarMensaje.show();
                     });
 
-                    MostrarAyudaFAQ(tokenGuardado,null, false);
+                    MostrarAyudaFAQ(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
                 }
             }
 
-            /* Aqui lo que se esta haciendo es validar si el usuario tiene el "Empleado".
-             * Y si no, entonces no lo dejaria acceder a las opciones del perfil. */
+            //Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Empleado".
             if (campoRol == 3) {
                 botonCrear.setVisibility(GONE);
                 botonActualizar.setVisibility(GONE);
                 botonEliminar.setVisibility(GONE);
                 scrollHorizontalBotones.setVisibility(GONE);
 
-                MostrarAyudaFAQ(tokenGuardado, null, false);
+                MostrarAyudaFAQ(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
             }
 
         } catch (Exception error) {
@@ -244,10 +211,6 @@ public class AyudaFragment extends Fragment {
 
             logitoAyuda.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -266,14 +229,12 @@ public class AyudaFragment extends Fragment {
     }
 
 
-    private Integer ValidarPermisosAdmin(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar) {
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
+    private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar) {
         ArrayList<String> listaMensaje = new ArrayList<String>();
         String mensajeProveniente = "";
 
-        /* Aqui valida si todos los permisos de ese usuario son falsos -
-         * (dando a entender que no esta autorizado). Y si entra, entonces -
-         * se ocultaria todos las opciones del perfil y se enviaria un mensaje -
-         * mencionando que no tiene la autorización suficiente para poder continuar. */
         if(Leer == false && Crear == false && Actualizar == false && Eliminar == false) {
             buscadorAyuda.setVisibility(View.GONE);
             botonCrear.setVisibility(View.GONE);
@@ -288,10 +249,6 @@ public class AyudaFragment extends Fragment {
 
             logitoAyuda.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.AutorizacionDenegada));
-            /* NOTA: El "getString(R.string.AutorizacionDenegada)", lo que hace es -
-             * traer un mensaje que se coloco en: "strings.xml" para que el textview: -
-             * "txtMensaje" pueda colocarlo en la pantalla del fragmento (osea en el -
-             * fragment_perfil.xml), esto porque es una forma dinamica de hacerlo. */
 
             if(mensajePermisosAyuda != true) {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
@@ -312,38 +269,24 @@ public class AyudaFragment extends Fragment {
             return 0;
         }
 
-        /* Aqui valida si el permiso de leer de ese usuario es falso -
-         * (dando a entender que no esta autorizado para visualizar los -
-         * datos (en este caso los permisos de la aplicación). Y si entra, -
-         * entonces se enviaria un mensaje mencionando que no esta autorizado -
-         * y luego un 1 para que el metodo: "VistaPermisos" pueda saber que no -
-         * esta autorizado. */
+
         if(Crear == false) {
             botonCrear.setVisibility(GONE);
             listaMensaje.add("- Crear una nueva pregunta dentro del foro.\n\n");
         }
 
-        /* Aqui valida si el permiso de leer de ese usuario es falso -
-         * (dando a entender que no esta autorizado para visualizar los -
-         * datos (en este caso los permisos de la aplicación). Y si entra, -
-         * entonces se enviaria un mensaje mencionando que no esta autorizado -
-         * y luego un 1 para que el metodo: "VistaPermisos" pueda saber que no -
-         * esta autorizado. */
+
         if(Actualizar == false) {
             botonActualizar.setVisibility(GONE);
             listaMensaje.add("- Actualizar una pregunta que está situada en el foro.\n\n");
         }
 
-        /* Aqui valida si el permiso de leer de ese usuario es falso -
-         * (dando a entender que no esta autorizado para visualizar los -
-         * datos (en este caso los permisos de la aplicación). Y si entra, -
-         * entonces se enviaria un mensaje mencionando que no esta autorizado -
-         * y luego un 1 para que el metodo: "VistaPermisos" pueda saber que no -
-         * esta autorizado. */
+
         if(Eliminar == false) {
             botonEliminar.setVisibility(GONE);
             listaMensaje.add("- Eliminar una pregunta que está situada en el foro.\n\n");
         }
+
 
         if(Crear != true || Actualizar != true || Eliminar != true) {
             if(listaMensaje.size() == 3) {
@@ -372,23 +315,27 @@ public class AyudaFragment extends Fragment {
             }
         }
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
-    private void BuscarPrioridad(String tokenUsuario, List<FAQEntitie> listaDatos, String textoIngresado) {
+
+    /* Metodo que sirve para buscar las preguntas y respuestas dentro de la aplicación -
+     * móvil respectivamente. */
+    private void BuscarPrioridad(String tokenAcceso, String tokenRefrescado, List<FAQEntitie> listaDatos,
+                                 String textoIngresado) {
         try {
             List<FAQEntitie> datosFiltrados = new ArrayList<>();
 
             if(textoIngresado.isEmpty() || textoIngresado.equals("true")){
                 datosFiltrados.addAll(listaDatos);
-                MostrarAyudaFAQ(tokenUsuario, datosFiltrados, false);
+                MostrarAyudaFAQ(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for(FAQEntitie faqEntitie : listaDatos) {
                     String tipoPrioridad = faqEntitie.getTipoPrioridad().toLowerCase().trim();
 
-                    if(tipoPrioridad.contains(textoIngresado.toLowerCase())) {
+                    if(tipoPrioridad.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(faqEntitie);
                     }
                 }
@@ -406,10 +353,10 @@ public class AyudaFragment extends Fragment {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarAyudaFAQ(tokenUsuario, datosFiltrados, false);
+                    MostrarAyudaFAQ(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarAyudaFAQ(tokenUsuario, datosFiltrados, true);
+                    MostrarAyudaFAQ(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -442,42 +389,38 @@ public class AyudaFragment extends Fragment {
         }
     }
 
-    private void MostrarAyudaFAQ(String tokenUsuario, List<FAQEntitie> listaActualizada, Boolean autorizacion) {
-        /* Aquí se llama la conexión del API. Además de indicarle -
-         * también que en este fragmento (y clase) se esta pidiendo -
-         * esa conexión del API como tal, de ahí el porque se esta -
-         * pasando lo que tiene la variable: "nombreActividad".
-         *
-         * NOTA: Se uso un getActivity() en la variable: "nombreActividad" -
-         * porque es la manera en la cual se puede saber cual es la actividad -
-         * que esta haciendo uso de los fragmentos (que este caso es el menu -
-         * principal), haciendo que la aplicacion puede saber donde se esta -
-         * haciendo el llamado. Osea una instancia de la clase. */
-        Activity nombreActividad = getActivity();
-        faqInterface = ConexionAPI.Conexion_API_FAQ(nombreActividad);
 
-        /* Después de eso simplemente se hace la petición con el metodo respectivo, para -
-         * así poder enviar el correo y el token para que el API lo pueda recibir y obtener -
-         * los datos del usuario. Esto por medio de la interfaz respectiva. */
-        Call<List<FAQEntitie>> mostrarFAQs = faqInterface.obtenerFAQs(tokenUsuario);
+    /* Metodo que sirve para mostrar todas las preguntas y respuestas -
+     * dentro de la aplicación móvil respectivamente. */
+    private void MostrarAyudaFAQ(String tokenAcceso, String tokenRefrescado, List<FAQEntitie> listaActualizada,
+                                 Boolean autorizacion) {
 
-        /* Aqui es cuando notamos si se pudo realizar o no el proceso, en este caso -
-         * el metodo GET.
-         *
-         * Básicamente, con esto podemos ejecutar la petición anterior y además, también -
-         * podemos saber la posible respuesta que pudo brindar el API como tal. */
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(ayudaPermitirTokenRefrescado == false) {
+            faqInterface = ConexionAPI.Conexion_API_FAQ(getActivity(), false);
+
+        } else {
+            faqInterface = ConexionAPI.Conexion_API_FAQ(getActivity(), true);
+        }
+
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todas las -
+         * preguntas y respuestas desde el API. */
+        Call<List<FAQEntitie>> mostrarFAQs = faqInterface.obtenerFAQs(tokenAcceso, tokenRefrescado);
+
         mostrarFAQs.enqueue(new Callback<List<FAQEntitie>>() {
-
-            /* Aqui es para saber si hubo una respuesta por parte del API. */
             @Override
             public void onResponse(Call<List<FAQEntitie>> call, Response<List<FAQEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     tblTablaAyuda.removeAllViews();
                     tbrPrimeraFila.setVisibility(GONE);
                     botonSeleccion.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * de la pregunta. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<FAQEntitie>() {
                         @Override
@@ -486,7 +429,10 @@ public class AyudaFragment extends Fragment {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         tblTablaAyuda.removeAllViews();
 
@@ -518,7 +464,6 @@ public class AyudaFragment extends Fragment {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             FAQEntitie faqEntitie = listaActualizada.get(i);
                             String Pregunta = faqEntitie.getPregunta().trim();
@@ -566,7 +511,6 @@ public class AyudaFragment extends Fragment {
                             campoTipoPrioridad.setTextColor(Color.BLACK);
                             campoTipoPrioridad.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoPregunta);
                             nuevaFila.addView(campoRespuesta);
@@ -611,7 +555,6 @@ public class AyudaFragment extends Fragment {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             FAQEntitie faqEntitie = datosOrdenados.get(i);
                             String Pregunta = faqEntitie.getPregunta().trim();
@@ -659,7 +602,6 @@ public class AyudaFragment extends Fragment {
                             campoTipoPrioridad.setTextColor(Color.BLACK);
                             campoTipoPrioridad.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoPregunta);
                             nuevaFila.addView(campoRespuesta);
@@ -682,12 +624,10 @@ public class AyudaFragment extends Fragment {
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            ayudaPermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
-                        /* Aqui lo que se hace es ocultar los botones de crear, actualizar, -
-                         * eliminar y seleccionar un registro de FAQ. Y luego se coloca el -
-                         * logo de contenido por defecto. Esto por temas de buenas prácticas. */
                         buscadorAyuda.setVisibility(View.GONE);
                         botonCrear.setVisibility(View.GONE);
                         botonActualizar.setVisibility(View.GONE);
@@ -702,7 +642,6 @@ public class AyudaFragment extends Fragment {
                         logitoAyuda.setImageResource(R.drawable.icono_contenido_no_disponible);
                         txtMensaje.setText(getString(R.string.ErrorFragment));
 
-                        /* Esto es para imprimir los mensajes de error. */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero en este momento no es posible ver la información debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -724,10 +663,6 @@ public class AyudaFragment extends Fragment {
                          * las excepciones respectivamente.
                          *
                          * error.printStackTrace(); */
-
-                        /* Aqui lo que se hace es ocultar los botones de crear, actualizar, -
-                         * eliminar y seleccionar un registro de FAQ. Y luego se coloca el -
-                         * logo de contenido por defecto. Esto por temas de buenas prácticas. */
                         buscadorAyuda.setVisibility(View.GONE);
                         botonCrear.setVisibility(View.GONE);
                         botonActualizar.setVisibility(View.GONE);
@@ -757,21 +692,11 @@ public class AyudaFragment extends Fragment {
                 }
             }
 
-            /* Aqui es para saber si hubo un fallo en dar la respuesta -
-             * por parte del API. */
+
             @Override
             public void onFailure(Call<List<FAQEntitie>> call, Throwable t) {
-                /* Sirve para imprimir el mensaje que se recibio anteriormente, -
-                 * y también para ver en que fallo en el API.
-                 *
-                 * NOTA: Este comando es para ver que fallo, el usuario no lo debe -
-                 * ver:
-                 * Toast.makeText(getActivity(), t.getLocalizedMessage(),
-                 * Toast.LENGTH_SHORT).show(); */
-
-                /* Aqui lo que se hace es ocultar los botones de crear, actualizar, -
-                 * eliminar y seleccionar un registro de FAQ. Y luego se coloca el -
-                 * logo de contenido por defecto. Esto por temas de buenas prácticas. */
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 buscadorAyuda.setVisibility(View.GONE);
                 botonCrear.setVisibility(View.GONE);
                 botonActualizar.setVisibility(View.GONE);
@@ -801,6 +726,9 @@ public class AyudaFragment extends Fragment {
         });
     }
 
+
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -817,8 +745,10 @@ public class AyudaFragment extends Fragment {
         return resultado;
     }
 
+
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de crear -
+     * una pregunta y respuesta respectivamente. */
     private void VistaCrearAyudaFAQ() {
-        //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
         Intent intentCrearAyuda = new Intent(getActivity(), AyudaCrearActivity.class);
 
         startActivity(intentCrearAyuda);
@@ -826,11 +756,16 @@ public class AyudaFragment extends Fragment {
         getActivity().finish();
     }
 
+
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de actualizar -
+     * una pregunta y respuesta respectivamente. */
     private void VistaActualizarAyudaFAQ() {
         try {
             Integer cantidadChecks = 0;
             FAQEntitie datoSeleccionado = null;
 
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están las preguntas -
+             * y respuestas, para buscar aquel dato(s) que fueron seleccionados por el usuario(a). */
             for(int i = 0; i < tblTablaAyuda.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) tblTablaAyuda.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -842,18 +777,14 @@ public class AyudaFragment extends Fragment {
                 }
             }
 
-
+            //Aqui valida si realmente el usuario(a) selecciono una sola pregunta y respuesta.
             if(cantidadChecks == 1 && datoSeleccionado != null) {
                 String preguntaGuardado = datoSeleccionado.getPregunta().trim();
                 String respuestaGuardado = datoSeleccionado.getRespuesta().trim();
                 String tipoPrioridadGuardado = datoSeleccionado.getTipoPrioridad().trim();
 
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
-                Intent intentActualizarAyuda = new Intent(getActivity(), AyudaActualizarActivity.class);
 
-                /* Aquí lo que se esta haciendo es mandar el correo del usuario, -
-                 * esto porque más adelante se necesitara para el inicio de sesión -
-                 * respectivamente. */
+                Intent intentActualizarAyuda = new Intent(getActivity(), AyudaActualizarActivity.class);
                 intentActualizarAyuda.putExtra("Pregunta", preguntaGuardado);
                 intentActualizarAyuda.putExtra("Respuesta", respuestaGuardado);
                 intentActualizarAyuda.putExtra("Tipo_Prioridad", tipoPrioridadGuardado);
@@ -890,10 +821,6 @@ public class AyudaFragment extends Fragment {
 
             logitoAyuda.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);
@@ -909,7 +836,10 @@ public class AyudaFragment extends Fragment {
         }
     }
 
-    private void EliminarAyudaFAQ(String tokenUsuario) {
+
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de eliminar -
+     * una pregunta y respuesta respectivamente. */
+    private void EliminarAyudaFAQ(String tokenAcceso, String tokenRefrescado) {
         try {
             Integer cantidadChecks = 0;
             FAQEntitie datoSeleccionado = null;
@@ -929,23 +859,23 @@ public class AyudaFragment extends Fragment {
             if(cantidadChecks == 1 && datoSeleccionado != null) {
                 String preguntaGuardado = datoSeleccionado.getPregunta().trim();
 
-                Activity nombreActividad = getActivity();
+                if(ayudaPermitirTokenRefrescado == false) {
+                    faqInterface = ConexionAPI.Conexion_API_FAQ(getActivity(), false);
 
-                faqInterface = ConexionAPI.Conexion_API_FAQ(nombreActividad);
+                } else {
+                    faqInterface = ConexionAPI.Conexion_API_FAQ(getActivity(), true);
+                }
 
-                Call<Boolean> eliminarFAQ = faqInterface.eliminarFAQ(preguntaGuardado, tokenUsuario);
+                Call<Boolean> eliminarFAQ = faqInterface.eliminarFAQ(preguntaGuardado, tokenAcceso, tokenRefrescado);
 
                 eliminarFAQ.enqueue(new Callback<Boolean>() {
-
-                    /* Aqui es para saber si hubo una respuesta por parte del API. */
                     @Override
                     public void onResponse(Call<Boolean> call, Response<Boolean> response) {
                         if (response.isSuccessful()) {
-                            //Imprime un mensaje indicando que se pudo hacer el registro.
                             Toast.makeText(getActivity(),
                                     "¡La pregunta seleccionada ha sido eliminada exitosamente!", Toast.LENGTH_SHORT).show();
 
-                            MostrarAyudaFAQ(tokenUsuario,  null, false);
+                            MostrarAyudaFAQ(tokenAcceso, tokenRefrescado,  null, false);
                         } else {
                             try {
                                 /* Esto permite leer el error del Body, de modo -
@@ -954,10 +884,10 @@ public class AyudaFragment extends Fragment {
                                 int errorRaw = response.raw().code();
 
                                 if(errorRaw == 401) {
+                                    ayudaPermitirTokenRefrescado = true;
                                     error = " Se finalizo la sesión de su cuenta.";
                                 }
 
-                                /* Esto es para imprimir los mensajes de error. */
                                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                                 construirAlerta.setIcon(R.drawable.icono_error);
                                 construirAlerta.setMessage("Pero en este momento no es posible eliminar la pregunta debido a que:" + error.replace('"', ' ') + "\n\nPor favor, intentelo de nuevo.")
@@ -994,17 +924,11 @@ public class AyudaFragment extends Fragment {
                         }
                     }
 
-                    /* Aqui es para saber si hubo un fallo en dar la respuesta -
-                     * por parte del API. */
+
                     @Override
                     public void onFailure(Call<Boolean> call, Throwable t) {
-                        /* Sirve para imprimir el mensaje que se recibio -
-                         * anteriormente.
-                         *
-                         * NOTA: Este comando es para ver que fallo, el -
-                         * usuario no lo debe ver:
-                         * Toast.makeText(AyudaCrearActivity.this, t.getLocalizedMessage(),
-                         * Toast.LENGTH_SHORT).show(); */
+                        /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                         * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero no es posible eliminar la pregunta en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -1047,10 +971,6 @@ public class AyudaFragment extends Fragment {
 
             logitoAyuda.setImageResource(R.drawable.icono_contenido_no_disponible);
             txtMensaje.setText(getString(R.string.ErrorFragment));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
 
             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
             construirAlerta.setIcon(R.drawable.icono_error);

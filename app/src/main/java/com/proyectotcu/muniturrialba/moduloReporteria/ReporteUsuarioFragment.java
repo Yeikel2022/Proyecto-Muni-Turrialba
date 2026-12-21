@@ -5,7 +5,6 @@ import static android.view.View.TEXT_ALIGNMENT_CENTER;
 import static android.view.View.TEXT_ALIGNMENT_VIEW_START;
 import static android.view.View.VISIBLE;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -57,16 +56,15 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class ReporteUsuarioFragment extends Fragment {
 
     //Variables globales para esta clase.
-    TextView txtNombre, txtApellidos, txtCedula, txtCorreo, txtDepartamento, txtRol, txtFechaCreacion,
-             txtFechaInicioSesion, txtUltimaConexion, campoNombre, campoApellidos, campoCedula, campoCorreo,
-             campoDepartamento, campoRol, campoFechaCreacion, campoFechaInicioSesion, campoUltimaConexion,
-             campoNumeroReporte, campoReporteUsuario, txtMensaje;
-    Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, LargoNumeroReporte, AnchoNumeroReporte,
-            TamañoLetraContenido, margenContenido, margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido,
-            paddingStartCheckBox, paddingEndContenido;
+    TextView txtNombre, txtApellidos, txtCedula, txtCorreo, txtDepartamento, txtRol, txtFechaCreacion, txtFechaInicioSesion, txtUltimaConexion,
+             campoNombre, campoApellidos, campoCedula, campoCorreo, campoDepartamento, campoRol, campoFechaCreacion, campoFechaInicioSesion,
+             campoUltimaConexion, campoNumeroReporte, campoReporteUsuario, txtMensaje;
+    Integer LargoContenido, AnchoContenido, LargoCheckBox, AnchoCheckBox, LargoNumeroReporte, AnchoNumeroReporte, TamañoLetraContenido,
+            margenContenido, margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido, paddingStartCheckBox, paddingEndContenido;
 
     Button botonCrear, botonActualizar, botonEliminar, botonDescargar;
     TableRow tbrPrimeraFila, tbrPrimeraFilaReportesPDF, nuevaFila, filaGuardada;
@@ -74,7 +72,6 @@ public class ReporteUsuarioFragment extends Fragment {
     HorizontalScrollView scrollHorizontal, scrollHorizontalBotones, scrollHorizontalReportesPDF;
     TableRow.LayoutParams parametrosCheckBox, parametrosNumeroReporte, parametrosContenido;
     CheckBox botonSeleccion, campoCheckBox, campoCheckBoxReporte;
-
     TableLayout tblTablaReportesUsuarios, tblTablaReportesPDF;
 
     ImageView logitoReportesUsuarios;
@@ -90,9 +87,11 @@ public class ReporteUsuarioFragment extends Fragment {
     public static ArrayList<ExtensionReporteUsuarioEntitie> respaldoReporteUsuario = new ArrayList<>();
     public static Boolean mensajeReportesUsuarios = false;
     public static Boolean autorizacionMantenerReporte = false;
+    public static Boolean reporteUsuarios_PermitirTokenRefrescado = false;
     public static Integer contadorNumeroReporte = 0;
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+
+    //Interfaz que contiene los métodos de la entidad inicio de sesión.
     InicioSesionInterface inicioSesionInterface;
 
 
@@ -134,16 +133,16 @@ public class ReporteUsuarioFragment extends Fragment {
         txtMensaje.setVisibility(GONE);
 
         try {
-            SharedPreferences archivoXML = getActivity().getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el rol y los permisos de -
+             * autorización respectivamente. */
+            SharedPreferences archivoXML = getActivity().getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
             Integer campoRol = Integer.parseInt(json.optString("rol"));
@@ -154,43 +153,48 @@ public class ReporteUsuarioFragment extends Fragment {
             Boolean campoPermisoDescargar = Boolean.parseBoolean(json.optString("permiso_Descargar"));
 
 
-            //Moderador o administrador:
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                buscadorReportesUsuarios.setTooltipText("Sirve para buscar el nombre de un usuario(a) respectivamente. ");
+            }
+
+            buscadorReportesUsuarios.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+                @Override
+                public boolean onQueryTextChange(String newText) {
+                    return false;
+                }
+
+                @Override
+                public boolean onQueryTextSubmit(String query) {
+                    BuscarIniciosSesion(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
+                    buscadorReportesUsuarios.clearFocus();
+                    return true;
+                }
+            });
+
+            buscadorReportesUsuarios.setOnCloseListener(new SearchView.OnCloseListener() {
+                @Override
+                public boolean onClose() {
+                    BuscarIniciosSesion(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
+                    buscadorReportesUsuarios.clearFocus();
+                    buscadorReportesUsuarios.setIconifiedByDefault(true);
+                    return false;
+                }
+            });
+
+
+            /* Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Moderador" o -
+             * "Administrador". */
             if (campoRol == 1 || campoRol == 2) {
-                buscadorReportesUsuarios.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                    @Override
-                    public boolean onQueryTextChange(String newText) {
-                        return false;
-                    }
-
-                    @Override
-                    public boolean onQueryTextSubmit(String query) {
-                        BuscarPrioridad(tokenGuardado, datosOrdenados, query);
-                        buscadorReportesUsuarios.clearFocus();
-                        return true;
-                    }
-                });
-
-                buscadorReportesUsuarios.setOnCloseListener(new SearchView.OnCloseListener() {
-                    @Override
-                    public boolean onClose() {
-                        BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
-                        buscadorReportesUsuarios.clearFocus();
-                        buscadorReportesUsuarios.setIconifiedByDefault(true);
-                        return false;
-                    }
-                });
-
-                Integer respuestaPermisos = ValidarPermisosAdmin(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar,
-                        campoPermisoEliminar, campoPermisoDescargar);
+                Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar, campoPermisoDescargar);
 
                 if (respuestaPermisos == 5) {
                     botonCrear.setOnClickListener(v -> VistaGenerarReportesUsuario());
                     botonActualizar.setOnClickListener(v -> VistaEditarReportesUsuario());
-                    botonEliminar.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+                    botonEliminar.setOnClickListener(v -> {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_eliminar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de eliminar este reporte de forma permanente?")
                                 .setTitle("Eliminar Reporte de Usuario.");
-
 
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
@@ -209,11 +213,12 @@ public class ReporteUsuarioFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
                     });
-                    botonDescargar.setOnClickListener(v ->  { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
+
+                    botonDescargar.setOnClickListener(v ->  {
+                        AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
                         construirAlerta.setIcon(R.drawable.icono_descargar);
                         construirAlerta.setMessage("¿Esta completamente seguro(a) de descargar este reporte de usuario(a)?")
                                 .setTitle("Descargar Reporte de Usuario.");
-
 
                         construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                             @Override
@@ -233,11 +238,22 @@ public class ReporteUsuarioFragment extends Fragment {
                         ejecutarMensaje.show();
                     });
 
+
+                    /* Aqui lo que se hace es validar si en el argumento es distinto a nulo, y si lo es entonces obtendria el -
+                     * documento PDF, la lista de datos que se utilizo y su identificador respectivamente.
+                     *
+                     * NOTA: Básicamente el: "getArguments()" es similar a cuando se esta utilizando un intent que lleva datos -
+                     * gracias al: getStringExtra(), solo que este se usa en los fragmentos. */
                     if(getArguments() != null) {
                         documentoPDF = Uri.parse(getArguments().getString("Documento-PDF"));
                         ListaDatos_DocumentoPDF = getArguments().getParcelableArrayList("ListaDatos_DocumentoPDF_Generado");
                         idDocumento = getArguments().getString("idDocumento");
 
+                        /* Aqui lo que se esta haciendo es validar si el: "idDocumento" es igual a nulo, si lo es entonces quiere -
+                         * decir que se esta creando un nuevo documento PDF, por lo que se colocaria ese documneto que genero y el -
+                         * contador respectivamente. Pero, si resulta que no es nulo, entonces quiere decir que ese documento ya -
+                         * habia sido creado previamente, lo que indicaria que se estaria actualizando ese documento. Por lo que -
+                         * en ese caso se toma ese id existente y el documento PDF que se genero respectivamente. */
                         if(idDocumento == null) {
                             documentosPDF.add(new ReporteUsuarioEntitie(contadorNumeroReporte.toString(), documentoPDF.toString()));
 
@@ -245,14 +261,21 @@ public class ReporteUsuarioFragment extends Fragment {
                             documentosPDF.add(new ReporteUsuarioEntitie(idDocumento, documentoPDF.toString()));
                         }
 
+                        /* Aqui lo que se esta haciendo es crear una lista en donde se respaldaria todos los documentos que fueron -
+                         * generados (o modificados) junto con la lista de datos utilizada, de forma que se puedan utilizar en caso -
+                         * que el usuario(a) desea actualizar algún documento PDF respectivamente. Además, también se autoriza la -
+                         * opción para mostrar dichos reportes al usuario(a) dentro de la pantalla. */
                         respaldoReporteUsuario.add(new ExtensionReporteUsuarioEntitie(documentoPDF, ListaDatos_DocumentoPDF));
                         autorizacionMantenerReporte = true;
                     }
 
-                    MostrarReportesUsuario(tokenGuardado,null, false);
+
+                    /* Aqui lo que se esta haciendo es mostra la información sobre los reportes de usuarios y los documentos que fueron -
+                     * generados o modificados respectivamente. */
+                    MostrarIniciosSesion(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
 
                     if(autorizacionMantenerReporte != false) {
-                        MostrarDocumento_ReportesUsuario();
+                        MostrarReportesUsuario();
                     }
                 }
             }
@@ -291,7 +314,9 @@ public class ReporteUsuarioFragment extends Fragment {
     }
 
 
-    private Integer ValidarPermisosAdmin(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Boolean Descargar) {
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
+    private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar, Boolean Descargar) {
         ArrayList<String> listaMensaje = new ArrayList<String>();
         String mensajeProveniente = "";
 
@@ -405,24 +430,27 @@ public class ReporteUsuarioFragment extends Fragment {
         }
 
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionInicioSesionEntitie> listaDatos, String textoIngresado) {
+    /* Metodo que sirve para buscar los inicios de sesión de los usuarios(as) para los reportes -
+     * dentro de la aplicación móvil respectivamente. */
+    private void BuscarIniciosSesion(String tokenAcceso, String tokenRefrescado, List<ExtensionInicioSesionEntitie> listaDatos,
+                                     String textoIngresado) {
         try {
             List<ExtensionInicioSesionEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarReportesUsuario(tokenUsuario, datosFiltrados, false);
+                MostrarIniciosSesion(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionInicioSesionEntitie inicioSesionEntitie : listaDatos) {
                     String nombreEmpleado = inicioSesionEntitie.getNombre().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(inicioSesionEntitie);
                     }
                 }
@@ -440,10 +468,10 @@ public class ReporteUsuarioFragment extends Fragment {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarReportesUsuario(tokenUsuario, datosFiltrados, false);
+                    MostrarIniciosSesion(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarReportesUsuario(tokenUsuario, datosFiltrados, true);
+                    MostrarIniciosSesion(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -479,24 +507,37 @@ public class ReporteUsuarioFragment extends Fragment {
     }
 
 
-    private void MostrarReportesUsuario(String tokenUsuario, List<ExtensionInicioSesionEntitie> listaActualizada, Boolean autorizacion) {
+    /* Metodo que sirve para mostrar todos los inicios de sesión de los usuarios(as) para generar -
+     * los reportes dentro de la aplicación móvil respectivamente. */
+    private void MostrarIniciosSesion(String tokenAcceso, String tokenRefrescado, List<ExtensionInicioSesionEntitie> listaActualizada,
+                                      Boolean autorizacion) {
 
-        Activity nombreActividad = getActivity();
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(reporteUsuarios_PermitirTokenRefrescado == false) {
+            inicioSesionInterface = ConexionAPI.Conexion_API_Inicio_Sesion(getActivity(), false);
 
-        inicioSesionInterface = ConexionAPI.Conexion_API_Inicio_Sesion(nombreActividad);
+        } else {
+            inicioSesionInterface = ConexionAPI.Conexion_API_Inicio_Sesion(getActivity(), true);
+        }
 
-        Call<List<ExtensionInicioSesionEntitie>> mostrarUsuarios = inicioSesionInterface.obtenerUsuarios(tokenUsuario);
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * inicios de sesión de los usuarios(as) desde el API. */
+        Call<List<ExtensionInicioSesionEntitie>> mostrarSesionUsuarios = inicioSesionInterface.obtenerSesionUsuarios(tokenAcceso, tokenRefrescado);
 
-        mostrarUsuarios.enqueue(new Callback<List<ExtensionInicioSesionEntitie>>() {
+        mostrarSesionUsuarios.enqueue(new Callback<List<ExtensionInicioSesionEntitie>>() {
             @Override
             public void onResponse(Call<List<ExtensionInicioSesionEntitie>> call, Response<List<ExtensionInicioSesionEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     tblTablaReportesUsuarios.removeAllViews();
                     tbrPrimeraFila.setVisibility(GONE);
                     botonSeleccion.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionInicioSesionEntitie>() {
                         @Override
@@ -505,7 +546,10 @@ public class ReporteUsuarioFragment extends Fragment {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         tblTablaReportesUsuarios.removeAllViews();
 
@@ -543,7 +587,6 @@ public class ReporteUsuarioFragment extends Fragment {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionInicioSesionEntitie inicioSesionEntitie = listaActualizada.get(i);
                             String Nombre  = inicioSesionEntitie.getNombre().trim();
@@ -663,7 +706,6 @@ public class ReporteUsuarioFragment extends Fragment {
                             campoUltimaConexion.setTextColor(Color.BLACK);
                             campoUltimaConexion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -720,7 +762,6 @@ public class ReporteUsuarioFragment extends Fragment {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionInicioSesionEntitie inicioSesionEntitie = datosOrdenados.get(i);
                             String Nombre  = inicioSesionEntitie.getNombre().trim();
@@ -840,7 +881,6 @@ public class ReporteUsuarioFragment extends Fragment {
                             campoUltimaConexion.setTextColor(Color.BLACK);
                             campoUltimaConexion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -863,10 +903,13 @@ public class ReporteUsuarioFragment extends Fragment {
 
                 } else {
                     try {
+                        /* Esto permite leer el error del Body, de modo -
+                         * que sirva en el debug. */
                         String error = response.errorBody().string();
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            reporteUsuarios_PermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
@@ -898,7 +941,15 @@ public class ReporteUsuarioFragment extends Fragment {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
 
+                        /* Este sirve solo para el logcat:
+                         * System.out.println(error); */
                     } catch (Exception error) {
+                        /* El printStackTrace(), sirve para aspectos de depuración.
+                         * Esto debido a que ayuda a entender donde y porque ocurrio -
+                         * un error durante la ejecución del proyecto. En este caso -
+                         * las excepciones respectivamente.
+                         *
+                         * error.printStackTrace(); */
                         buscadorReportesUsuarios.setVisibility(GONE);
                         botonCrear.setVisibility(View.GONE);
                         botonActualizar.setVisibility(View.GONE);
@@ -933,6 +984,8 @@ public class ReporteUsuarioFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<ExtensionInicioSesionEntitie>> call, Throwable t) {
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(getActivity(), t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 buscadorReportesUsuarios.setVisibility(GONE);
                 botonCrear.setVisibility(View.GONE);
                 botonActualizar.setVisibility(View.GONE);
@@ -965,10 +1018,15 @@ public class ReporteUsuarioFragment extends Fragment {
     }
 
 
-    private void MostrarDocumento_ReportesUsuario() {
+    /* Metodo que sirve para mostrar todos los reportes de usuarios -
+     * dentro de la aplicación móvil respectivamente. */
+    private void MostrarReportesUsuario() {
         try {
+            //Se resetean las variables:
             tblTablaReportesPDF.removeAllViews();
 
+            /* Aqui se valida si la lista tiene los reportes de usuarios, si no entonces -
+             * simplemente mostrara el diseño que se coloco por defecto. */
             if(documentosPDF.isEmpty()) {
                 tblTablaReportesPDF.addView(tbrPrimeraFilaReportesPDF);
             }
@@ -981,9 +1039,9 @@ public class ReporteUsuarioFragment extends Fragment {
                 campoReporteUsuario = new TextView(getActivity());
 
                 LargoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 80);
-                AnchoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 75);
+                AnchoNumeroReporte = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 150);
                 LargoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 950);
-                AnchoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 75);
+                AnchoContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 150);
                 LargoCheckBox = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 30);
                 AnchoCheckBox = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_DIP, 30);
                 TamañoLetraContenido = ConvertirPropiedades(TypedValue.COMPLEX_UNIT_SP, 10);
@@ -1005,7 +1063,6 @@ public class ReporteUsuarioFragment extends Fragment {
                 parametrosContenido.setMarginStart(margenContenido);
                 parametrosCheckBox.setMarginStart(margenCheckBox);
                 parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                 ReporteUsuarioEntitie ReporteUsuario = documentosPDF.get(i);
                 String numeroReporte = ReporteUsuario.getNumeroDocumento().trim();
@@ -1040,7 +1097,6 @@ public class ReporteUsuarioFragment extends Fragment {
                 campoReporteUsuario.setBackground(getActivity().getDrawable(R.drawable.border_table_row));
                 campoReporteUsuario.setTextColor(Color.BLACK);
                 campoReporteUsuario.setTextSize(TamañoLetraContenido);
-
 
                 filaGuardada.addView(campoCheckBoxReporte);
                 filaGuardada.addView(campoNumeroReporte);
@@ -1080,6 +1136,8 @@ public class ReporteUsuarioFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -1097,9 +1155,12 @@ public class ReporteUsuarioFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de generar -
+     * un reporte de usuario respectivamente. */
     private void VistaGenerarReportesUsuario() {
         try {
-            //En esta primera parte buscara y guardara aquellos datos que el usuario haya seleccionado con el check.
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los inicios de -
+             * sesión, para buscar aquellos dato que fueron seleccionados por el usuario(a). */
             Integer cantidadChecks = 0;
             ExtensionInicioSesionEntitie datoSeleccionado = null;
 
@@ -1114,8 +1175,10 @@ public class ReporteUsuarioFragment extends Fragment {
                 }
             }
 
-            /* Una vez hecho eso si pasa la validación, entonces enviaria ese dato (o datos) que el usuario selecciono -
-             * en forma de una lista. */
+
+            /* Aqui valida si realmente el usuario(a) selecciono un inicio de sesión de un usuario(a).
+             * NOTA: Aqui no se valida si es igual a uno porque la idea es permitirle al usuario(a) -
+             * la opción de elegir más de un permiso de tiempo para el reporte que quiere generar. */
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteUsuario = new Intent(getActivity(), ReporteUsuarioGenerarActivity.class);
 
@@ -1171,6 +1234,8 @@ public class ReporteUsuarioFragment extends Fragment {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de editar -
+     * un reporte de usuario respectivamente. */
     private void VistaEditarReportesUsuario() {
         try {
             Integer cantidadChecks = 0;
@@ -1193,6 +1258,10 @@ public class ReporteUsuarioFragment extends Fragment {
                 Uri reporteSeleccionado = Uri.parse(datoSeleccionado.getDocumentoPDF());
                 String idReporteSeleccionado = datoSeleccionado.getNumeroDocumento();
 
+                /* Aqui lo que se esta haciendo es recorrer toda la lista de los datos utilizados para -
+                 * generar (o modificar) los reportes de usuarios, de forma que ahora se valide cual de -
+                 * todos ellos es el que coincide con el reporte de usuario seleccionado y así pasar -
+                 * los datos que se utilizaron. */
                 for(ExtensionReporteUsuarioEntitie listaReporte : respaldoReporteUsuario) {
                     Uri documentoPDF_Recorrido = listaReporte.getDocumentoPDF();
 
@@ -1204,8 +1273,10 @@ public class ReporteUsuarioFragment extends Fragment {
                 }
 
 
+                /* NOTA: Aqui se le pasa el id del reporte de usuario que se selecciono para que el sistema -
+                 * pueda saber cual fue el reporte que se llego a editar, de manera que se pueda evitar -
+                 * algún error respectivamente. */
                 Intent intentReporteEditarUsuario = new Intent(getActivity(), ReporteUsuarioEditarActivity.class);
-
                 intentReporteEditarUsuario.putParcelableArrayListExtra("ListaDatos_DocumentoPDF_Seleccionado", listaDatos);
                 intentReporteEditarUsuario.putExtra("Documento_PDF_Seleccionado", reporteSeleccionado.toString());
                 intentReporteEditarUsuario.putExtra("idDocumento_PDF_Seleccionado", idReporteSeleccionado);
@@ -1260,6 +1331,7 @@ public class ReporteUsuarioFragment extends Fragment {
     }
 
 
+    //Metodo que sirve para eliminar un reporte de usuario respectivamente.
     private void EliminarReportesUsuario() {
         try {
             Integer cantidadChecks = 0;
@@ -1281,6 +1353,11 @@ public class ReporteUsuarioFragment extends Fragment {
                 Uri datoEliminar = Uri.parse(datoSeleccionado.getDocumentoPDF());
                 ExtensionReporteUsuarioEntitie respaldoDatoEliminar = null;
 
+                /* Aqui lo que se esta haciendo es recorrer toda la lista de los datos utilizados para -
+                 * generar (o modificar) los reportes de usuarios, de forma que ahora se valide cual de -
+                 * todos ellos es el que coincide con el reporte de usuario seleccionado y así obtener ese -
+                 * dato que contiene el documento PDF y la lista de los datos, para así poder eliminarlos de -
+                 * manera definitiva respectivamente. */
                 for(ExtensionReporteUsuarioEntitie listaReporte : respaldoReporteUsuario) {
                     Uri documentoPDF_Recorrido = listaReporte.getDocumentoPDF();
 
@@ -1289,9 +1366,10 @@ public class ReporteUsuarioFragment extends Fragment {
                     }
                 }
 
+
                 documentosPDF.remove(datoSeleccionado);
                 respaldoReporteUsuario.remove(respaldoDatoEliminar);
-                MostrarDocumento_ReportesUsuario();
+                MostrarReportesUsuario();
 
             } else {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(getActivity());
@@ -1339,12 +1417,12 @@ public class ReporteUsuarioFragment extends Fragment {
     }
 
 
+    //Metodo que sirve para descargar un reporte de usuario respectivamente.
     private void DescargarDocumentoPDF() {
         try {
             Integer cantidadChecks = 0;
             ReporteUsuarioEntitie datoSeleccionado = null;
 
-            //En esta primera parte buscara y guardara el documento PDF que el usuario desea descargar.
             for (int i = 0; i < tblTablaReportesPDF.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) tblTablaReportesPDF.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -1376,8 +1454,7 @@ public class ReporteUsuarioFragment extends Fragment {
                  *
                  * Ahora, con el "Reporte-Usuarios-MuniTurrialba.pdf", es unicamente el nombre que va a llevar -
                  * ese archivo como tal. */
-                File archivoPDF = new File(getActivity().getExternalFilesDir(null),
-                        "Reporte-Usuarios-MuniTurrialba.pdf");
+                File archivoPDF = new File(getActivity().getExternalFilesDir(null), "Reporte-Usuarios-MuniTurrialba.pdf");
 
                 /* Aqui lo que se esta haciendo es usar un FileOutputStream para poder leer el archivo que se -
                  * acaba de crear, de forma que, se pueda colocar toda la información sobre el documento PDF -
@@ -1385,7 +1462,7 @@ public class ReporteUsuarioFragment extends Fragment {
                  * directamente al archivo que se creo, de forma que asi se pueda evitar que los datos del documento -
                  * PDF se pierdan respectivamente.
                  *
-                 * Ahora, también se coloco un close() para pdoer cerrar el lector y que no quedara abierto. */
+                 * Ahora, también se coloco un close() para poder cerrar el lector y que no quedara abierto. */
                 FileOutputStream lectorArchivo = new FileOutputStream(archivoPDF);
                 lectorArchivo.write(documentoPDF);
                 lectorArchivo.flush();
@@ -1398,10 +1475,10 @@ public class ReporteUsuarioFragment extends Fragment {
                  * Ahora, cabe aclarar que lo que se puso en el código: "getPackageName() + ".provider"" es para -
                  * poder construir la autoridad que fue definida en el manifest de una forma más dinamica, evitando -
                  * así que surja alguna inconsistencia a la hora de econtrarlo. Ya que dicha autoridad es la que tiene -
-                 * el permiso de los file providers (además del XML con las rutas de archivos), sin eso, prácticamente -
-                 * no se podria compartir el URI hacia otros archivos, pese que ya este dicho URI en funcionamiento.  */
-                Uri uri = FileProvider.getUriForFile(getActivity(),
-                        getActivity().getApplicationContext().getPackageName() + ".provider", archivoPDF);
+                 * el permiso de los file providers (además del XML con las rutas de los archivos), sin eso, prácticamente -
+                 * no se podria compartir el URI hacia otros archivos, pese que ya este dicho URI en funcionamiento. */
+                Uri uri = FileProvider.getUriForFile(getActivity(), getActivity().getApplicationContext().
+                        getPackageName() + ".provider", archivoPDF);
 
                 /* Aqui lo que se esta haciendo es hacer una especie de hipervinculo para el documento PDF, esto -
                  * se logra gracias a que el ACTION_VIEW le dice al intent que tiene que mostrar el contenido, -

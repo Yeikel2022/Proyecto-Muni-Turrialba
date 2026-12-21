@@ -1,18 +1,18 @@
 package com.proyectotcu.muniturrialba.manejoAPI.entidadesAPI;
 
 import android.net.Uri;
-
 import java.util.ArrayList;
 
 public class ExtensionReporteUsuarioEntitie {
     private Uri documentoPDF;
-
     private ArrayList<ExtensionInicioSesionEntitie> listaDatos_DocumentoPDF;
+
 
     public ExtensionReporteUsuarioEntitie(Uri documento, ArrayList<ExtensionInicioSesionEntitie> listaDatos) {
         this.documentoPDF = documento;
         this.listaDatos_DocumentoPDF = listaDatos;
     }
+
 
     public Uri getDocumentoPDF() {
         return documentoPDF;

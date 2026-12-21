@@ -6,8 +6,6 @@
     android:layout_height="match_parent"
     tools:context=".index.AyudaFragment">
 
-    <!-- TODO: Update blank fragment layout -->
-
     <View
         android:id="@+id/id_SeccionInformativa"
         android:layout_width="356dp"
@@ -19,7 +17,6 @@
         android:layout_marginTop="23dp"
         android:layout_marginEnd="32dp"
         android:background="@drawable/border_radius" />
-
 
     <ImageView
         android:id="@+id/img_Ayuda"
@@ -45,7 +42,7 @@
         android:gravity="center"
         android:paddingTop="3dp"
         android:paddingEnd="25dp"
-        android:text="¡Bienvenido(a) a la ayuda MuniTurrialba!"
+        android:text="¡Bienvenido(a) a la ayuda!"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -66,8 +63,8 @@
         android:background="@drawable/border_radius"
         android:closeIcon="@drawable/icono_busqueda_cerrar"
         android:paddingStart="7dp"
-        android:searchHintIcon="@drawable/icono_busqueda_filtrar"
-        android:searchIcon="@drawable/icono_busqueda_filtrar" />
+        android:searchHintIcon="@drawable/icono_busqueda"
+        android:searchIcon="@drawable/icono_busqueda" />
 
     <View
         android:id="@+id/id_seccionesAyuda"
@@ -188,13 +185,15 @@
                     app:iconPadding="8dp"
                     app:iconSize="40dp"
                     app:iconTint="@color/black" />
+
             </LinearLayout>
+
         </HorizontalScrollView>
 
         <HorizontalScrollView
             android:id="@+id/hsv_ScrollHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="350dp"
+            android:layout_height="wrap_content"
             android:layout_marginStart="0dp"
             android:layout_marginTop="15dp"
             android:layout_marginEnd="0dp"
@@ -298,7 +297,6 @@
                                     android:textStyle="bold"
                                     android:typeface="normal" />
 
-
                             </TableRow>
 
                         </TableLayout>
@@ -383,13 +381,17 @@
                                     android:textSize="20sp"
                                     android:textStyle="italic"
                                     android:typeface="normal" />
+
                             </TableRow>
 
                         </TableLayout>
+
                     </LinearLayout>
+
                 </ScrollView>
 
             </LinearLayout>
+
         </HorizontalScrollView>
 
         <ImageView
@@ -406,8 +408,8 @@
 
         <TextView
             android:id="@+id/txt_MensajeAyuda"
-            android:layout_width="392dp"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_alignTop="@+id/id_seccionesAyuda"
             android:layout_alignParentStart="true"
             android:layout_alignParentEnd="true"
@@ -417,12 +419,11 @@
             android:fontFamily="sans-serif"
             android:textAlignment="center"
             android:textColor="@color/black"
-            android:textSize="30sp"
+            android:textSize="25sp"
             android:textStyle="bold"
             android:typeface="normal"
             android:visibility="gone" />
 
     </LinearLayout>
-
 
 </RelativeLayout>

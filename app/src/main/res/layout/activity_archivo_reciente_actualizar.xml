@@ -7,7 +7,6 @@
     android:layout_height="match_parent"
     android:background="@drawable/turrialba">
 
-
     <ImageView
         android:id="@+id/id_img_bienvenidaActualizar_ArchivoReciente"
         android:layout_width="282dp"
@@ -305,9 +304,9 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_ActualizarArchivoReciente"
-                    android:layout_width="190dp"
+                    android:layout_width="200dp"
                     android:layout_height="63dp"
-                    android:layout_marginStart="85dp"
+                    android:layout_marginStart="80dp"
                     android:layout_marginTop="20dp"
                     android:background="@drawable/custom_buttons"
                     android:checked="true"
@@ -338,8 +337,8 @@
 
                 <TextView
                     android:id="@+id/txt_MensajeActualizarArchivoReciente"
-                    android:layout_width="328dp"
-                    android:layout_height="201dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
                     android:layout_marginStart="19dp"
@@ -347,7 +346,7 @@
                     android:fontFamily="sans-serif"
                     android:textAlignment="center"
                     android:textColor="@color/black"
-                    android:textSize="30sp"
+                    android:textSize="25sp"
                     android:textStyle="bold"
                     android:typeface="normal"
                     android:visibility="gone" />
@@ -370,29 +369,11 @@
 
     <TextView
         android:id="@+id/txt_DerechosCopy"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
         android:fontFamily="sans-serif"
-        android:text="© Copyright - Municipalidad de Turrialba."
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
-        android:textColor="@color/black"
-        android:textSize="18sp"
-        android:textStyle="bold|italic"
-        android:typeface="normal"
-        app:layout_constraintBottom_toTopOf="@+id/txt_DerechosCopy1"
-        app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintVertical_bias="0.65" />
-
-    <TextView
-        android:id="@+id/txt_DerechosCopy1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:fontFamily="sans-serif"
-        android:text="Todos los derechos reservados."
+        android:text="@string/DerechosAutor"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -401,7 +382,7 @@
         android:typeface="normal"
         app:layout_constraintBottom_toBottomOf="@+id/id_VistaDerechosCopy"
         app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintHorizontal_bias="0.495"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy" />
+        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
+        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

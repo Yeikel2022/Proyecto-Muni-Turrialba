@@ -29,6 +29,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class PermisoTiempoActualizarActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -40,7 +41,7 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
            fechaAsignacionActualizada, fechaFinalizacionActualizada;
 
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+    //Interfaz que contiene los métodos de la entidad permiso de tiempo.
     PermisoTiempoInterface permisoTiempoInterface;
 
 
@@ -60,15 +61,19 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
         permisosTiempoActualizarBinding.txtMensajeActualizarPermisoTiempo.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            SharedPreferences archivoXML = getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. */
+            SharedPreferences archivoXML = getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
 
+            /* Aqui lo que se hace es mostrar los datos que tiene el permiso de tiempo que fue seleccionado -
+             * anteriormente. */
             Intent recuperarUsuarioEmpleado = getIntent();
-
             nombreRecorrido = recuperarUsuarioEmpleado.getStringExtra("Nombre");
             apellidosRecorrido = recuperarUsuarioEmpleado.getStringExtra("Apellidos");
             cedulaRecorrido = recuperarUsuarioEmpleado.getStringExtra("Cedula");
@@ -89,6 +94,7 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
             permisosTiempoActualizarBinding.edtxtFechaFinalizacionPermisosTiempoActualizada.setText(fechaFinalizacionRecorrido);
 
 
+            //Aqui se define el botón de actualizar respectivamente:
             permisosTiempoActualizarBinding.btnActualizarPermisoTiempo.setOnClickListener(v -> {
                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(PermisoTiempoActualizarActivity.this);
                 construirAlerta.setIcon(R.drawable.icono_actualizar);
@@ -98,7 +104,7 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
                 construirAlerta.setPositiveButton("Si.", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        ActualizarPermisoTiempo(tokenGuardado);
+                        ActualizarPermisoTiempo(tokenAccesoGuardado, tokenRefrescadoGuardado);
                     }
                 });
 
@@ -145,7 +151,7 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -161,7 +167,9 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
     }
 
 
-    private void ActualizarPermisoTiempo(String tokenUsuario) {
+    /* Metodo que sirve para actualizar un permiso de tiempo dentro de la aplicación -
+     * móvil respectivamente. */
+    private void ActualizarPermisoTiempo(String tokenAcceso, String tokenRefrescado) {
         tipoPermisoActualizada = permisosTiempoActualizarBinding.edtxtTipoPermisoActualizada.getText().toString().trim();
         descripcionActualizada = permisosTiempoActualizarBinding.edtxtDescripcionPermisoTiempoActualizado.getText().toString().trim();
 
@@ -172,12 +180,22 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
                 tipoPermisoActualizada, descripcionActualizada, fechaAsignacionActualizada, fechaFinalizacionActualizada);
 
         if(respuestaValidacion != false) {
-            permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(this);
 
-            PermisoTiempoEntitie permisoTiempoEntitie = new PermisoTiempoEntitie(tipoPermisoActualizada, descripcionActualizada,
-                    fechaAsignacionActualizada, fechaFinalizacionActualizada);
+            /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+             * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+             * como tal el que se debe de usar en primera instancia es el token de acceso. */
+            if(PermisoTiempoFragment.permisosTiempo_PermitirTokenRefrescado == false) {
+                permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(this, false);
 
-            Call<Boolean> actualizarPermisosTiempo = permisoTiempoInterface.actualizarPermisosTiempo(permisoTiempoEntitie, cedulaRecorrido, tokenUsuario);
+            } else {
+                permisoTiempoInterface = ConexionAPI.Conexion_API_Permiso_Tiempo(this, true);
+            }
+
+            /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para actualizar el permiso de -
+             * tiempo desde el API. */
+            PermisoTiempoEntitie permisoTiempoEntitie = new PermisoTiempoEntitie(tipoPermisoActualizada, descripcionActualizada, fechaAsignacionActualizada, fechaFinalizacionActualizada);
+
+            Call<Boolean> actualizarPermisosTiempo = permisoTiempoInterface.actualizarPermisosTiempo(permisoTiempoEntitie, cedulaRecorrido, tokenAcceso, tokenRefrescado);
 
             actualizarPermisosTiempo.enqueue(new Callback<Boolean>() {
                 @Override
@@ -186,6 +204,8 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
                         Toast.makeText(PermisoTiempoActualizarActivity.this,
                                 "¡El registro del permiso de tiempo se actualizo exitosamente!", Toast.LENGTH_SHORT).show();
 
+                        /* Se resetean las variables globales. Esto por temas de -
+                         * buenas prácticas. */
                         nombreRecorrido = null;
                         apellidosRecorrido = null;
                         cedulaRecorrido = null;
@@ -198,10 +218,13 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
                         VistaRegreso();
                     } else {
                         try {
+                            /* Esto permite leer el error del Body, de modo -
+                             * que sirva en el debug. */
                             String error = response.errorBody().string();
                             int errorRaw = response.raw().code();
 
                             if(errorRaw == 401) {
+                                PermisoTiempoFragment.permisosTiempo_PermitirTokenRefrescado = true;
                                 error = " Se finalizo la sesión de su cuenta.";
                             }
 
@@ -217,7 +240,15 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
                             AlertDialog ejecutarMensaje = construirAlerta.create();
                             ejecutarMensaje.show();
 
+                            /* Este sirve solo para el logcat:
+                             * System.out.println(error); */
                         } catch (Exception error) {
+                            /* El printStackTrace(), sirve para aspectos de depuración.
+                             * Esto debido a que ayuda a entender donde y porque ocurrio -
+                             * un error durante la ejecución del proyecto. En este caso -
+                             * las excepciones respectivamente.
+                             *
+                             * error.printStackTrace(); */
                             AlertDialog.Builder construirAlerta = new AlertDialog.Builder(PermisoTiempoActualizarActivity.this);
                             construirAlerta.setIcon(R.drawable.icono_error);
                             construirAlerta.setMessage("Pero no es posible actualizar el permiso de tiempo en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -236,6 +267,8 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
 
                 @Override
                 public void onFailure(Call<Boolean> call, Throwable t) {
+                    /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                     * Toast.makeText(PermisoTiempoActualizarActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                     AlertDialog.Builder construirAlerta = new AlertDialog.Builder(PermisoTiempoActualizarActivity.this);
                     construirAlerta.setIcon(R.drawable.icono_error);
                     construirAlerta.setMessage("Pero no es posible actualizar el permiso de tiempo en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -253,8 +286,9 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
     }
 
 
-    private boolean ValidarPermisoTiempo(String nombreUsuario, String apellidosUsuario, String cedulaUsuario,
-                                         String tipoPermiso, String descripcion, String fechaAsignacion, String fechaFinalizacion) {
+    //Metodo que sirve para validar los datos del permiso de tiempo respectivamente.
+    private boolean ValidarPermisoTiempo(String nombreUsuario, String apellidosUsuario, String cedulaUsuario, String tipoPermiso,
+                                         String descripcion, String fechaAsignacion, String fechaFinalizacion) {
         try {
             if (nombreUsuario.equals(nombreRecorrido) && apellidosUsuario.equals(apellidosRecorrido) && cedulaUsuario.equals(cedulaRecorrido) &&
                     tipoPermiso.equals(tipoPermisoRecorrido) && descripcion.equals(descripcionRecorrido) && fechaAsignacion.equals(fechaAsignacionRecorrido) &&
@@ -382,6 +416,8 @@ public class PermisoTiempoActualizarActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) de regreso al fragmento de permiso de tiempo -
+     * respectivamente. */
     private void VistaRegreso() {
         Intent intentPermisosTiempo = new Intent(PermisoTiempoActualizarActivity.this, ControlEmpleadosActivity.class);
 

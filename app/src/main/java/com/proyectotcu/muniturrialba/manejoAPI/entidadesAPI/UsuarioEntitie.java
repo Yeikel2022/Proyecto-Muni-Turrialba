@@ -4,10 +4,6 @@ import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 
 public class UsuarioEntitie {
-    /* Estas son las variables que nos ayudaran -
-     * para la entidad usuario. Además de que -
-     * ya están serializadas para el formato: -
-     * JSON respectivamente. */
     @SerializedName("nombre")
     @Expose
     private String nombre;
@@ -52,14 +48,9 @@ public class UsuarioEntitie {
     @Expose
     private Integer id_Rol;
 
-    /* Este constructor parametrizado, nos ayudara -
-     * a realizar aquellos procesos donde se necesita -
-     * enviar, actualizar o eliminar información de los -
-     * usuarios. Además de indicarle al sistema, donde -
-     * debe guardar la información respectivamente. */
-    public UsuarioEntitie(String nombre, String apellido_1, String apellido_2,
-                          int edad, String cedula, String telefono, String correo_Electronico,
-                          String contraseña, String imagen_Perfil, int id_Rol) {
+
+    public UsuarioEntitie(String nombre, String apellido_1, String apellido_2, int edad, String cedula, String telefono,
+                          String correo_Electronico, String contraseña, String imagen_Perfil, int id_Rol) {
         this.nombre = nombre;
         this.apellido_1 = apellido_1;
         this.apellido_2 = apellido_2;
@@ -72,7 +63,7 @@ public class UsuarioEntitie {
         this.id_Rol = id_Rol;
     }
 
-    //Estos son los métodos GET y SET de las variables anteriores.
+
     public String getNombre() {
         return nombre;
     }

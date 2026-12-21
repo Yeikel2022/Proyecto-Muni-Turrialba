@@ -28,11 +28,15 @@ import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 
+
 public class ControlEmpleadosActivity extends AppCompatActivity {
 
+    //Variable para usar el ViewBinding de esta clase.
     private ActivityControlEmpleadosBinding controlEmpleadosBinding;
 
+    //Variable global para esta clase.
     public static Boolean mensajeControlEmpleados = false;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,69 +51,39 @@ public class ControlEmpleadosActivity extends AppCompatActivity {
         });
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            /* Luego, lo segundo seria acceder al archivo XML que tiene como nombre: -
-             * "Archivo_Autenticacion", esto de forma privada. Y, si sucede que no -
-             * esta creado, entonces el sistema lo crearia automaticamente. */
-            SharedPreferences archivoXML = this.getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener el token de acceso, esto porque se va a necesitar -
+             * más adelante. Asimismo, el token de acceso se utilizaria para obtener toda la información -
+             * que trae del usuario(a), como son: el rol y los permisos de autorización respectivamente. */
+            SharedPreferences archivoXML = this.getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
 
-            /* Después, lo tercero seria obtener un texto llamado: "JWT_token", el cual esta dentro -
-             * del archivo que tiene como nombre: "Archivo_Autenticacion". Esto porque en dicho texto -
-             * esta guardado el token que el usuario recibio por parte del API.
-             *
-             * Ahora, si resulta que en dicho texto no hay nada, entonces mandaria como respuesta un -
-             * nulo respectivamente. */
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            /* Aqui lo que se esta haciendo es crear una lista con todas las partes -
-             * separadas que contiene el token recibido por parte del API. Esto por -
-             * medio del comando: "split("\\.")", el cual nos ayuda a separar dicho -
-             * token por los puntos que contiene, de ahi el \\., ya que es una expre-
-             * sión regular que nos permite realizar esa acción respectivamente. */
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            /* Aqui lo que se esta haciendo es decodificar la parte que contiene los -
-             * claims del token, esto porque se necesita saber principalmente el rol -
-             * y los permisos de dicho usuario. */
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
-            /* Aqui lo que se esta haciendo crear un objeto de tipo JSON -
-             * para poder almacenar correctamente los datos que fueron gu -
-             * ardados en la variable: "cuerpoToken". Esto porque el token -
-             * en si, esta en un formato JSON respectivamente. */
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
 
-            /* Después de crear ese objeto, entonces lo que se haria es -
-             * guardar el rol y los permisos del usuario que inicio sesión en el campo respectivo, de modo que así se -
-             * puedan utilizar para validar cuales opciones puede acceder -
-             * y también para verificar si dicho usuario tiene la autorización -
-             * necesaria respectivamente. */
             Integer campoRol = Integer.parseInt(json.optString("rol"));
             Boolean campoPermisoLeer = Boolean.parseBoolean(json.optString("permiso_Leer"));
             Boolean campoPermisoCrear = Boolean.parseBoolean(json.optString("permiso_Crear"));
             Boolean campoPermisoActualizar = Boolean.parseBoolean(json.optString("permiso_Actualizar"));
             Boolean campoPermisoEliminar = Boolean.parseBoolean(json.optString("permiso_Eliminar"));
 
+
             Menu itemsMenu = controlEmpleadosBinding.btnVBarraNavegacionControlEmpleados.getMenu();
             itemsMenu.findItem(R.id.itm_Mensaje).setVisible(false);
 
 
-            /* Aqui lo que se esta haciendo es validar si el usuario tiene el rol: "Moderador" -
-             * o "Administrador". Y si no, entonces no lo dejaria acceder a las opciones del -
-             * perfil. */
+            /* Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Moderador" o
+             * "Administrador". */
             if (campoRol == 1 || campoRol == 2) {
                 Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar);
 
                 if (respuestaPermisos == 5) {
-                    /* Sirve para llamar los fragmentos del menu, perfil, carnet virtual -
-                     * y ayuda, siempre y cuando el usuario presione el boton respectivo.
-                     *
-                     * Además de que antes se coloca el fragmento relacionado al menú de -
-                     * forma predeterminada, de ahi el porque se puso el comando: -
-                     * "Fragmentos(new MenuFragment())" respectivamente. */
+                    /* Sirve para llamar el fragmento de permisos de tiempo y de control de salarios, siempre y cuando el usuario(a) -
+                     * presione el botón respectivo. Además de que se coloca antes el fragmento de empleados de forma predeterminada, -
+                     * de ahi el porque se puso el comando: "Fragmentos(new EmpleadoFragment())" respectivamente. */
                     Intent seccionRecorrida = getIntent();
                     String seccionMostrar = seccionRecorrida.getStringExtra("Seccion_A_Mostrar");
 
@@ -124,7 +98,6 @@ public class ControlEmpleadosActivity extends AppCompatActivity {
                     } else {
                         Fragmentos(new EmpleadoFragment());
                     }
-
 
                     controlEmpleadosBinding.btnVBarraNavegacionControlEmpleados.setOnItemSelectedListener(menuItem -> {
                         int idItem = menuItem.getItemId();
@@ -145,6 +118,7 @@ public class ControlEmpleadosActivity extends AppCompatActivity {
             }
 
 
+            //Aqui lo que se esta haciendo es validar si el usuario(a) tiene el rol: "Empleado".
             if (campoRol == 3) {
                 Integer respuestaPermisos = ValidarPermisos(campoPermisoLeer, campoPermisoCrear, campoPermisoActualizar, campoPermisoEliminar);
 
@@ -196,29 +170,24 @@ public class ControlEmpleadosActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                //Aqui le dice a que vista tiene que ir, como un hipervinculo basicamente.
                 Intent intentMenuPrincipal = new Intent(ControlEmpleadosActivity.this, MenuPrincipalActivity.class);
 
-                //Le indica que ejecute el hipervinculo.
                 startActivity(intentMenuPrincipal);
 
-                /* Sirve para evitar que el usuario se regrese después.
-                 * Esto por temas de buenas prácticas. */
                 finish();
             }
         });
     }
 
 
+    /* Metodo que sirve para validar los permisos del usuario(a) que ha iniciado sesión, esto para -
+     * poder continuar con la navegación dentro de la aplicación móvil respectivamente. */
     private Integer ValidarPermisos(Boolean Leer, Boolean Crear, Boolean Actualizar, Boolean Eliminar) {
-        /* Aqui valida si todos los permisos de ese usuario son falsos -
-         * (dando a entender que no esta autorizado). Y si entra, entonces -
-         * se ocultaria todos las opciones del perfil y se enviaria un mensaje -
-         * mencionando que no tiene la autorización suficiente para poder continuar. */
+
         if(Leer == false && Crear == false && Actualizar == false && Eliminar == false) {
             Menu itemsMenu = controlEmpleadosBinding.btnVBarraNavegacionControlEmpleados.getMenu();
             itemsMenu.findItem(R.id.itm_Empleados).setVisible(false);
@@ -249,12 +218,6 @@ public class ControlEmpleadosActivity extends AppCompatActivity {
         }
 
 
-        /* Aqui valida si el permiso de leer de ese usuario es falso -
-         * (dando a entender que no esta autorizado para visualizar los -
-         * datos (en este caso los permisos de la aplicación). Y si entra, -
-         * entonces se enviaria un mensaje mencionando que no esta autorizado -
-         * y luego un 1 para que el metodo: "VistaPermisos" pueda saber que no -
-         * esta autorizado. */
         if(Leer == false) {
             Menu itemsMenu = controlEmpleadosBinding.btnVBarraNavegacionControlEmpleados.getMenu();
             itemsMenu.findItem(R.id.itm_Empleados).setVisible(false);
@@ -285,12 +248,12 @@ public class ControlEmpleadosActivity extends AppCompatActivity {
         }
 
 
-        //El 5 se refiere a que el usuario que inicio sesión si esta autorizado.
+        //El 5 se refiere a que el usuario(a) que inicio sesión si esta autorizado(a).
         return 5;
     }
 
 
-    /* Este metodo sirve para poder enviar el usuario hacia a las -
+    /* Este metodo sirve para poder enviar el usuario(a) hacia a las -
      * diferentes opciones de la barra de navegación de la aplicación -
      * móvil. Básicamente es lo equivalente a usar los intents en una -
      * actividad, solo que aqui son fragmentos. */

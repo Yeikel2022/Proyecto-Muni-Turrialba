@@ -47,6 +47,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class ArchivoRecienteCrearActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -57,18 +58,18 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
             correoOriginarioIngresado, departamentoOriginarioIngresado, nombreDestinatarioIngresado, primerApellidoDestinatarioIngresado, segundoApellidoDestinatarioIngresado,
             correoDestinatarioIngresado, departamentoDestinatarioIngresado, nombreDestinatarioRecorrido, primerApellidoDestinatarioRecorrido, segundoApellidoDestinatarioRecorrido,
             correoDestinatarioRecorrido, departamentoDestinatarioRecorrido;
-    ActivityResultLauncher<Intent> launcher;
 
+    ActivityResultLauncher<Intent> launcher;
     Gson gson = new Gson();
     Type datosParseado = new TypeToken<String>(){}.getType();
 
     static String nombreUsuarioTemporal, primerApellidoTemporal, segundoApellidoTemporal, correoTemporal, departamentoTemporal;
     static String archivo, nombreArchivo, formatoArchivo;
     static int puntoTipoArchivo;
-
     public static Boolean autorizacionArchivoCrear = false;
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+
+    //Interfaz que contiene los métodos de la entidad archivo.
     RegistroArchivoInterface registroArchivoInterface;
 
 
@@ -88,21 +89,20 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
         archivoRecienteCrearBinding.txtMensajeCrearArchivoReciente.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-            SharedPreferences archivoXML = getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. Asimismo, el token de acceso se utilizaria para -
+             * obtener toda la información que trae del usuario(a), como son: el nombre, los apellidos, el -
+             * correo electrónico y el departamento respectivamente. */
+            SharedPreferences archivoXML = getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
-
-            String[] partesToken = tokenGuardado.split("\\.");
-
-            String cuerpoToken = new String(Base64.decode(partesToken[1],
-                    Base64.URL_SAFE), StandardCharsets.UTF_8);
-
+            String[] partesToken = tokenAccesoGuardado.split("\\.");
+            String cuerpoToken = new String(Base64.decode(partesToken[1], Base64.URL_SAFE), StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(cuerpoToken);
-
-            Intent recuperarUsuarioDestinatario = getIntent();
 
             String campoNombreOriginario = json.optString("nombre");
             String campoPrimerApellidoOriginario = json.optString("primer_Apellido");
@@ -110,15 +110,19 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
             String campoCorreoOriginario = json.optString("correo");
             String campoDepartamentoOriginario = json.optString("departamento");
 
-            /* Esta parte es donde se obtiene el usuario destinatario que selecciono el usuario originario. */
+
+            /* Aqui lo que se hace es mostrar los datos que tiene el usuario originario(a) que se selecciono -
+             * anteriormente. */
+            Intent recuperarUsuarioDestinatario = getIntent();
             nombreDestinatarioRecorrido = recuperarUsuarioDestinatario.getStringExtra("nombre_UsuarioRecorrido");
             primerApellidoDestinatarioRecorrido = recuperarUsuarioDestinatario.getStringExtra("primerApellido_UsuarioRecorrido");
             segundoApellidoDestinatarioRecorrido = recuperarUsuarioDestinatario.getStringExtra("segundoApellido_UsuarioRecorrido");
             correoDestinatarioRecorrido = recuperarUsuarioDestinatario.getStringExtra("correoElectronico_UsuarioRecorrido");
             departamentoDestinatarioRecorrido = recuperarUsuarioDestinatario.getStringExtra("departamento_UsuarioRecorrido");
 
-            /* Aqui lo que hace es obtener los datos originales que están relacionados al usuario destinatario, lo cual, indicaria -
-             * que el usuario originario no selecciono un nuevo destinatario respectivamente. */
+
+            /* Aqui lo que hace es obtener los datos originales que están relacionados al usuario destinatario(a), -
+             * lo cual, indicaria que el usuario originario no selecciono un nuevo destinatario(a) respectivamente. */
             if(autorizacionArchivoCrear == true) {
                 nombreDestinatarioRecorrido = gson.fromJson(nombreUsuarioTemporal, datosParseado);
                 primerApellidoDestinatarioRecorrido = gson.fromJson(primerApellidoTemporal, datosParseado);
@@ -128,19 +132,21 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
                 departamentoDestinatarioRecorrido = gson.fromJson(departamentoTemporal, datosParseado);
             }
 
-            /* Aqui lo que se hace es obtener el archivo que selecciono el usuario originario, esto para poder compartirlo al usuario -
-             * destinario respectivamente. */
+            /* Aqui lo que se hace es obtener el archivo que selecciono el usuario originario(a), esto para poder -
+             * compartirlo al usuario destinario(a) respectivamente. */
             launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if(result.getResultCode() == Activity.RESULT_OK) {
                     Intent datos = result.getData();
 
-                    /* Se resetean estas variables para evitar posibles enredos con la información que esta relacionada con el archivo -
-                     * que se selecciono. Además de ser una buena práctica. */
+                    //Se resetean estas variables para evitar posibles enredos. Además de ser una buena práctica.
                     archivo = null;
                     nombreArchivo = null;
                     formatoArchivo = null;
                     puntoTipoArchivo = 0;
 
+                    /* Aqui lo que se esta haciendo es validar si los datos del archivo seleccionado son -
+                     * distintos a nulo, si resulta que si, entonces se tomaria el uri de ese archivo y -
+                     * se obtendria tanto su nombre, como de su tipo de formato y uri respectivamente. */
                     if(datos != null) {
                         Uri uriArchivoSeleccionado = datos.getData();
                         Cursor cursor = getContentResolver().query(uriArchivoSeleccionado,null, null, null, null);
@@ -155,9 +161,14 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
                                 formatoArchivo = nombreArchivo.substring(puntoTipoArchivo + 1).toUpperCase();
                             }
 
+                            /* Aqui lo que se hace es darles el permiso de lectura de forma manual, ya que esto evita un error -
+                             * cuando se ejecuta la creación del archivo. Además de guardar ese mismo archivo seleccionado por -
+                             * si el usuario(a) desea agregar un nuevo destinatario(a) y así evitar que se pierda dicho archivo -
+                             * seleccionado. */
                             getContentResolver().takePersistableUriPermission(uriArchivoSeleccionado, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             archivo = gson.toJson(uriArchivoSeleccionado.toString());
 
+                            //Aqui lo que se hace es mostrar los datos del archivo seleccionado respectivamente.
                             archivoRecienteCrearBinding.txtArchivoCrearArchivoReciente.setText(uriArchivoSeleccionado.toString());
                             archivoRecienteCrearBinding.txtNombreArchivoCrearArchivoReciente.setText(nombreArchivo.substring(0, puntoTipoArchivo));
                             archivoRecienteCrearBinding.txtFormatoArchivoCrearArchivoReciente.setText(formatoArchivo);
@@ -166,9 +177,9 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
                 }
             });
 
-            /* Aqui lo que se hace es obtener el archivo original que el usuario habia seleccionado previamente, tanto su nombre como su -
-             * tipo de formato. Esto se debe a que cuando el usuario, indepedientemente seleccionaba o no un usuario destinatario, la -
-             * información de ese archivo desaparecia. Por lo que se coloco esta validación para recuperar dicha información respectivamente. */
+            /* Aqui lo que se hace es obtener el archivo original que el usuario(a) habia seleccionado previamente. Esto se debe a que cuando el -
+             * usuario(a), indepedientemente seleccionaba o no un usuario destinatario(a), la información de ese archivo desaparecia. Por lo que -
+             * se coloco esta validación para recuperar dicha información respectivamente. */
             if (archivo != null) {
                 Uri uriArchivoSeleccionado = Uri.parse(gson.fromJson(archivo, datosParseado));
 
@@ -178,7 +189,7 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
             }
 
 
-            /* Aqui lo que se hace es colocar la información del usuario originario y destinatario en sus respectivos -
+            /* Aqui lo que se hace es colocar la información del usuario originario y destinatario(a) en sus respectivos -
              * campos. */
             archivoRecienteCrearBinding.txtArchivoCrearArchivoReciente.setMovementMethod(new ScrollingMovementMethod());
             archivoRecienteCrearBinding.txtNombreArchivoCrearArchivoReciente.setMovementMethod(new ScrollingMovementMethod());
@@ -197,11 +208,13 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
             archivoRecienteCrearBinding.txtCorreoUsuarioDestinatarioCrearArchivoReciente.setText(correoDestinatarioRecorrido);
             archivoRecienteCrearBinding.txtDepartamentoUsuarioDestinatarioCrearArchivoReciente.setText(departamentoDestinatarioRecorrido);
 
+
+            //Aqui se definen los botones de seleccionar un destinatario(a), un archivo y crear respectivamente:
             archivoRecienteCrearBinding.btnSeleccionarUsuarioDestinatarioArchivoReciente.setOnClickListener(v -> VistaAñadirDestinario(nombreDestinatarioRecorrido,
                     primerApellidoDestinatarioRecorrido, segundoApellidoDestinatarioRecorrido, correoDestinatarioRecorrido, departamentoDestinatarioRecorrido));
 
             archivoRecienteCrearBinding.btnSeleccionarArchivoArchivoReciente.setOnClickListener(v -> VistaAñadirArchivo());
-            archivoRecienteCrearBinding.btnCrearArchivoReciente.setOnClickListener(v -> CrearNuevoRegistroArchivo(tokenGuardado));
+            archivoRecienteCrearBinding.btnCrearArchivoReciente.setOnClickListener(v -> CrearNuevoRegistroArchivo(tokenAccesoGuardado, tokenRefrescadoGuardado));
 
         } catch (Exception error) {
             archivoRecienteCrearBinding.txtTituloCrearArchivoReciente.setVisibility(GONE);
@@ -246,7 +259,7 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
-        //METODO PARA DETECTAR SI EL USUARIO POR X O Y RAZÓN, DESEA REGRESARSE.
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -276,7 +289,9 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
     }
 
 
-    private void CrearNuevoRegistroArchivo(String tokenUsuario) {
+    /* Metodo que sirve para crear un registro de archivo dentro de la aplicación -
+     * móvil respectivamente. */
+    private void CrearNuevoRegistroArchivo(String tokenAcceso, String tokenRefrescado) {
         try {
             archivoIngresado = archivoRecienteCrearBinding.txtArchivoCrearArchivoReciente.getText().toString().trim();
             nombreArchivoIngresado = archivoRecienteCrearBinding.txtNombreArchivoCrearArchivoReciente.getText().toString().trim();
@@ -299,6 +314,10 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
                     segundoApellidoDestinatarioIngresado, correoDestinatarioIngresado, departamentoDestinatarioIngresado);
 
             if(respuestaValidacion != false) {
+
+                /* Aqui lo que se esta haciendo es leer el archivo que fue seleccionado, pasar los bytes de ese archivo en una -
+                 * variable de tipo: "ByteArrayOutputStream" y luego guardarlos en una lista llamada: "datosArchivo", esto para -
+                 * poderlo codificar en una base 64 y así evitar perder dichos bytes que pertenecen a ese archivo. */
                 InputStream lectorDatos = getContentResolver().openInputStream(Uri.parse(archivoIngresado));
                 ByteArrayOutputStream cajita = new ByteArrayOutputStream();
 
@@ -313,13 +332,23 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
 
                 String archivoBase64 = Base64.encodeToString(datosArchivo, Base64.DEFAULT);
 
-                registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(this);
+                /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+                 * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+                 * como tal el que se debe de usar en primera instancia es el token de acceso. */
+                if(ArchivoRecienteFragment.archivoPermitirTokenRefrescado == false) {
+                    registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(this, false);
 
+                } else {
+                    registroArchivoInterface = ConexionAPI.Conexion_API_Archivo(this, true);
+                }
+
+                /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para crear el registro de archivo -
+                 * desde el API. */
                 RegistroArchivoEntitie registroArchivoEntitie = new RegistroArchivoEntitie(archivoBase64, nombreArchivoIngresado, formatoArchivoIngresado, null, nombreOriginarioIngresado,
                         primerApellidoOriginarioIngresado, segundoApellidoOriginarioIngresado, correoOriginarioIngresado, departamentoOriginarioIngresado, nombreDestinatarioIngresado,
                         primerApellidoDestinatarioIngresado, segundoApellidoDestinatarioIngresado, correoDestinatarioIngresado, departamentoDestinatarioIngresado, "Pendiente");
 
-                Call<RegistroArchivoEntitie> crearNuevoRegistroArchivo = registroArchivoInterface.crearRegistroArchivos(registroArchivoEntitie, tokenUsuario);
+                Call<RegistroArchivoEntitie> crearNuevoRegistroArchivo = registroArchivoInterface.crearRegistroArchivos(registroArchivoEntitie, tokenAcceso, tokenRefrescado);
 
                 crearNuevoRegistroArchivo.enqueue(new Callback<RegistroArchivoEntitie>() {
                     @Override
@@ -328,6 +357,8 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
                             Toast.makeText(ArchivoRecienteCrearActivity.this,
                                     "¡El nuevo registro de archivo se creo exitosamente!", Toast.LENGTH_LONG).show();
 
+                            /* Se resetean las variables globales. Esto por temas de -
+                             * buenas prácticas. */
                             nombreDestinatarioRecorrido = null;
                             primerApellidoDestinatarioRecorrido = null;
                             segundoApellidoDestinatarioRecorrido = null;
@@ -366,10 +397,13 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
                             VistaRegreso();
                         } else {
                             try {
+                                /* Esto permite leer el error del Body, de modo -
+                                 * que sirva en el debug. */
                                 String error = response.errorBody().string();
                                 int errorRaw = response.raw().code();
 
                                 if(errorRaw == 401) {
+                                    ArchivoRecienteFragment.archivoPermitirTokenRefrescado = true;
                                     error = " Se finalizo la sesión de su cuenta.";
                                 }
 
@@ -385,7 +419,15 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
                                 AlertDialog ejecutarMensaje = construirAlerta.create();
                                 ejecutarMensaje.show();
 
+                                /* Este sirve solo para el logcat:
+                                 * System.out.println(error); */
                             } catch (Exception error) {
+                                /* El printStackTrace(), sirve para aspectos de depuración.
+                                 * Esto debido a que ayuda a entender donde y porque ocurrio -
+                                 * un error durante la ejecución del proyecto. En este caso -
+                                 * las excepciones respectivamente.
+                                 *
+                                 * error.printStackTrace(); */
                                 AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ArchivoRecienteCrearActivity.this);
                                 construirAlerta.setIcon(R.drawable.icono_error);
                                 construirAlerta.setMessage("Pero no es posible crear el registro del archivo en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -404,6 +446,8 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(Call<RegistroArchivoEntitie> call, Throwable t) {
+                        /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                         * Toast.makeText(ArchivoRecienteCrearActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                         AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ArchivoRecienteCrearActivity.this);
                         construirAlerta.setIcon(R.drawable.icono_error);
                         construirAlerta.setMessage("Pero no es posible crear el registro del archivo en estos momentos debido a un problema técnico. Por favor, intentelo más tarde." + "\n\nSi el problema persiste, entonces contactese con el personal técnico.")
@@ -464,6 +508,7 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para validar los datos del registro de archivo respectivamente.
     private boolean ValidarRegistroArchivo(String archivo, String nombreArchivo, String formatoArchivo, String nombreOriginario, String primerApellidoOriginario, String segundoApellidoOriginario,
                                            String correoOriginario, String departamentoOriginario, String nombreDestinatario, String primerApellidoDestinatario,
                                            String segundoApellidoDestinatario, String correoDestinatario, String departamentoDestinatario) {
@@ -748,6 +793,7 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para añadir un nuevo usuario destinatario(a) respectivamente.
     private void VistaAñadirDestinario(String nombreDestinarioActual, String primerApellidoDestinarioActual,
                                        String segundoApellidoDestinarioActual, String correoDestinarioActual,
                                        String departamentoDestinarioActual) {
@@ -762,9 +808,9 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
         departamentoTemporal = null;
         autorizacionArchivoCrear = false;
 
-        /* Aqui lo que se hace es validar si los datos del usuario destinatario son distintos a nulo, si es así, -
-         * entonces se guardarian en unas variables globales para tenerlos ahi temporalmente, en dado caso que el -
-         * usuario originario quiera añadir un usuario destinatario. */
+        /* Aqui lo que se hace es validar si los datos del usuario destinatario(a) son distintos a nulo, si es así, -
+         * entonces se guardarian en unas variables globales para tenerlos ahi temporalmente, esto en dado caso que -
+         * el usuario(a) quiera añadir un nuevo usuario destinatario(a). */
         if(nombreDestinarioActual != null && primerApellidoDestinarioActual != null && segundoApellidoDestinarioActual != null &&
                 correoDestinarioActual != null && departamentoDestinarioActual != null) {
 
@@ -777,7 +823,6 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
         }
 
         Intent intentUsuarioEmpleado = new Intent(ArchivoRecienteCrearActivity.this, UsuarioEmpleadoActivity.class);
-
         intentUsuarioEmpleado.putExtra("Tipo_De_Accion", "Crear_ArchivoReciente");
         intentUsuarioEmpleado.putExtra("Regresar", "ArchivoRecienteCrear");
 
@@ -787,11 +832,11 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
     }
 
 
+    //Metodo que sirve para añadir un nuevo archivo respectivamente.
     private void VistaAñadirArchivo() {
         try {
             Intent intentSeleccionarArchivo = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-
-            intentSeleccionarArchivo.setType("*/*");
+            intentSeleccionarArchivo.setType("application/pdf");
             intentSeleccionarArchivo.addCategory(Intent.CATEGORY_OPENABLE);
 
             launcher.launch(intentSeleccionarArchivo);
@@ -841,6 +886,8 @@ public class ArchivoRecienteCrearActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) de regreso al fragmento de archivo reciente -
+     * respectivamente. */
     private void VistaRegreso() {
         Intent intentAdministracionArchivos = new Intent(ArchivoRecienteCrearActivity.this, AdministracionArchivosActivity.class);
 

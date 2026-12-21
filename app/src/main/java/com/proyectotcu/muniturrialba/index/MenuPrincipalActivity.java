@@ -16,15 +16,13 @@ import androidx.fragment.app.FragmentTransaction;
 import com.proyectotcu.muniturrialba.R;
 import com.proyectotcu.muniturrialba.databinding.ActivityMenuPrincipalBinding;
 
+
 public class MenuPrincipalActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
     private ActivityMenuPrincipalBinding activityMenuPrincipalBinding;
 
-    /* Este metodo sirve para poder crear y enlazar la clase hacia la vista respectiva.
-     * También, se sustituyo aspectos similares (como por ejemplo el "find by id"), por -
-     * el uso del ViewBinding. El cual es una nueva forma para llamar los elementos de -
-     * la vista de una forma más optimizada. */
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         activityMenuPrincipalBinding = ActivityMenuPrincipalBinding.inflate(getLayoutInflater());
@@ -37,14 +35,13 @@ public class MenuPrincipalActivity extends AppCompatActivity {
             return insets;
         });
 
+        //Sirve para que la aplicación siempre este en vertical:
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
-        /* Sirve para llamar los fragmentos del menu, perfil, carnet virtual -
-         * y ayuda, siempre y cuando el usuario presione el boton respectivo.
-         *
-         * Además de que antes se coloca el fragmento relacionado al menú de -
-         * forma predeterminada, de ahi el porque se puso el comando: -
-         * "Fragmentos(new MenuFragment())" respectivamente. */
+        /* Sirve para llamar el fragmento de perfil y ayuda, siempre y cuando el usuario(a) -
+         * presione el botón respectivo. Además de que se coloca antes el fragmento del menú de -
+         * forma predeterminada, de ahi el porque se puso el comando: "Fragmentos(new MenuFragment())" -
+         * respectivamente. */
         Intent seccionRecorrida = getIntent();
         String seccionMostrar = seccionRecorrida.getStringExtra("Seccion_A_Mostrar");
 
@@ -63,7 +60,6 @@ public class MenuPrincipalActivity extends AppCompatActivity {
         } else {
             Fragmentos(new MenuFragment());
         }
-
 
         activityMenuPrincipalBinding.btnVBarraNavegacion.setOnItemSelectedListener(menuItem -> {
             int idItem = menuItem.getItemId();
@@ -86,7 +82,7 @@ public class MenuPrincipalActivity extends AppCompatActivity {
     }
 
 
-    /* Este metodo sirve para poder enviar el usuario hacia a las -
+    /* Este metodo sirve para poder enviar el usuario(a) hacia a las -
      * diferentes opciones de la barra de navegación de la aplicación -
      * móvil. Básicamente es lo equivalente a usar los intents en una -
      * actividad, solo que aqui son fragmentos. */

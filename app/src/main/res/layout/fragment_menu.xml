@@ -6,8 +6,6 @@
     android:layout_height="match_parent"
     tools:context=".index.MenuFragment">
 
-    <!-- TODO: Update blank fragment layout -->
-
     <ImageView
         android:id="@+id/id_Vistabienvenida"
         android:layout_width="match_parent"
@@ -60,7 +58,7 @@
         android:gravity="center"
         android:paddingTop="3dp"
         android:paddingEnd="25dp"
-        android:text="¡Bienvenido(a) al menú de MuniTurrialba!"
+        android:text="¡Bienvenido(a) al menú!"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -81,7 +79,8 @@
         android:layout_marginEnd="0dp"
         android:layout_marginBottom="67dp"
         android:background="@drawable/border_radius_new" />
-<LinearLayout
+
+    <LinearLayout
         android:id="@+id/lnl_SeccionModulos"
         android:layout_width="match_parent"
         android:layout_height="597dp"
@@ -183,7 +182,9 @@
                 app:iconPadding="10dp"
                 app:iconSize="80dp"
                 app:iconTint="@color/black" />
+
         </LinearLayout>
+
     </ScrollView>
 
     <ImageView
@@ -198,139 +199,24 @@
         android:src="@drawable/icono_contenido_no_disponible"
         android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/txt_MensajeMenu"
-        android:layout_width="392dp"
-        android:layout_height="wrap_content"
-        android:layout_alignTop="@+id/id_SeccionesMenu"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentEnd="true"
-        android:layout_marginStart="10dp"
-        android:layout_marginTop="87dp"
-        android:layout_marginEnd="10dp"
-        android:fontFamily="sans-serif"
-        android:textAlignment="center"
-        android:textColor="@color/black"
-        android:textSize="30sp"
-        android:textStyle="bold"
-        android:typeface="normal"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/txt_MensajeMenu"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_alignTop="@+id/id_SeccionesMenu"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginStart="10dp"
+            android:layout_marginTop="87dp"
+            android:layout_marginEnd="10dp"
+            android:fontFamily="sans-serif"
+            android:textAlignment="center"
+            android:textColor="@color/black"
+            android:textSize="25sp"
+            android:textStyle="bold"
+            android:typeface="normal"
+            android:visibility="gone" />
 
-</LinearLayout>
-
-    <!--
-    <View
-        android:id="@+id/id_seccionEmpleados"
-        android:layout_width="wrap_content"
-        android:layout_height="94dp"
-        android:layout_alignTop="@+id/id_SeccionesMenu"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentEnd="true"
-        android:layout_marginStart="7dp"
-        android:layout_marginTop="34dp"
-        android:layout_marginEnd="9dp"
-        android:visibility="visible" />
-
-    <Button
-        android:id="@+id/btn_ControlEmpleado"
-        android:layout_width="wrap_content"
-        android:layout_height="94dp"
-        android:layout_alignStart="@+id/id_seccionEmpleados"
-        android:layout_alignTop="@+id/id_seccionEmpleados"
-        android:layout_alignEnd="@+id/id_seccionEmpleados"
-        android:layout_alignBottom="@+id/id_seccionEmpleados"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="0dp"
-        android:layout_marginEnd="0dp"
-        android:layout_marginBottom="0dp"
-        android:background="@drawable/custom_buttons"
-        android:checked="true"
-        android:clickable="true"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:text="Control de empleados."
-        android:textAlignment="center"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        app:cornerRadius="20dp"
-        app:icon="@drawable/rounded_assignment_ind_24"
-        app:iconPadding="0dp"
-        app:iconSize="80dp" />
-
-    <View
-        android:id="@+id/id_seccionReporteria"
-        android:layout_width="wrap_content"
-        android:layout_height="94dp"
-        android:layout_below="@+id/id_seccionEmpleados"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentEnd="true"
-        android:layout_marginStart="7dp"
-        android:layout_marginTop="34dp"
-        android:layout_marginEnd="9dp"
-        android:visibility="visible" />
-
-    <Button
-        android:id="@+id/btn_Reporteria"
-        android:layout_width="wrap_content"
-        android:layout_height="94dp"
-        android:layout_alignStart="@+id/id_seccionReporteria"
-        android:layout_alignTop="@+id/id_seccionReporteria"
-        android:layout_alignEnd="@+id/id_seccionReporteria"
-        android:layout_alignBottom="@+id/id_seccionReporteria"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="0dp"
-        android:layout_marginEnd="0dp"
-        android:layout_marginBottom="0dp"
-        android:background="@drawable/custom_buttons"
-        android:checked="true"
-        android:clickable="true"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:text="Reporteria."
-        android:textAlignment="center"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        app:cornerRadius="20dp"
-        app:icon="@drawable/outline_demography_24"
-        app:iconPadding="0dp"
-        app:iconSize="80dp" />
-
-    <View
-        android:id="@+id/id_seccionAdministracionArchivos"
-        android:layout_width="wrap_content"
-        android:layout_height="94dp"
-        android:layout_below="@+id/id_seccionReporteria"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentEnd="true"
-        android:layout_marginStart="7dp"
-        android:layout_marginTop="34dp"
-        android:layout_marginEnd="9dp"
-        android:visibility="visible" />
-
-    <Button
-        android:id="@+id/btn_AdministracionArchivos"
-        android:layout_width="wrap_content"
-        android:layout_height="94dp"
-        android:layout_alignStart="@+id/id_seccionAdministracionArchivos"
-        android:layout_alignTop="@+id/id_seccionAdministracionArchivos"
-        android:layout_alignEnd="@+id/id_seccionAdministracionArchivos"
-        android:layout_alignBottom="@+id/id_seccionAdministracionArchivos"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="0dp"
-        android:layout_marginEnd="0dp"
-        android:layout_marginBottom="0dp"
-        android:background="@drawable/custom_buttons"
-        android:checked="true"
-        android:clickable="true"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:text="Administración de archivos."
-        android:textAlignment="center"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        app:cornerRadius="20dp"
-        app:icon="@drawable/rounded_co_present_24"
-        app:iconPadding="0dp"
-        app:iconSize="80dp" />-->
+    </LinearLayout>
 
 </RelativeLayout>

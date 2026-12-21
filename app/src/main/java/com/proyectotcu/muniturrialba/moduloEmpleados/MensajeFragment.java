@@ -14,20 +14,27 @@ import com.proyectotcu.muniturrialba.R;
 
 
 public class MensajeFragment extends Fragment {
+
     //Variables globales para esta clase.
     TextView txtMensaje;
-
     ImageView logitoEmpleados;
+
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
+
         View view = inflater.inflate(R.layout.fragment_mensaje, container, false);
         logitoEmpleados = view.findViewById(R.id.img_fotoMensajeError);
         txtMensaje = view.findViewById(R.id.txt_MensajeError);
 
         logitoEmpleados.setImageResource(R.drawable.icono_contenido_no_disponible);
 
+
+        /* Aqui lo que se esta validando es si en los argumentos (que seria algo similar -
+         * a los getExtra de los intents) es distinto de nulo, y si lo es entonces muestre -
+         * el mensaje de error. Pero si resulta lo contrario entonces quiere decir que es -
+         * un mensaje para cuando el usuario(a) no esta autorizado(a) respectivamente. */
         if(getArguments() != null) {
             String tipoMensaje = getArguments().getString("Tipo_Mensaje");
 
@@ -37,10 +44,6 @@ public class MensajeFragment extends Fragment {
 
         } else {
             txtMensaje.setText(getString(R.string.AutorizacionDenegada));
-            /* NOTA: El "getString(R.string.ErrorFragment)", lo que hace es traer un -
-             * mensaje que se coloco en: "strings.xml" para que el textview: "txtMensaje"-
-             * pueda colocarlo en la pantalla del fragmento (osea en el fragment_perfil.xml),-
-             * esto porque es una forma dinamica de hacerlo. */
         }
 
         return view;

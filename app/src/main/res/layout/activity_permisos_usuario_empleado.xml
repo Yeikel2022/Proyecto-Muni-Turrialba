@@ -7,7 +7,6 @@
     android:layout_height="match_parent"
     android:background="@drawable/turrialba">
 
-
     <ImageView
         android:id="@+id/id_img_bienvenidaPermisos_UsuarioEmpleado"
         android:layout_width="310dp"
@@ -22,7 +21,7 @@
     <View
         android:id="@+id/id_SeccionesPermisos_UsuarioEmpleado"
         android:layout_width="367dp"
-        android:layout_height="545dp"
+        android:layout_height="460dp"
         android:layout_marginStart="32dp"
         android:layout_marginEnd="32dp"
         android:background="@drawable/border_radius"
@@ -33,7 +32,7 @@
     <LinearLayout
         android:id="@+id/lnl_ContenidoPermisos_UsuarioEmpleado"
         android:layout_width="367dp"
-        android:layout_height="545dp"
+        android:layout_height="460dp"
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="@+id/id_SeccionesPermisos_UsuarioEmpleado"
         app:layout_constraintEnd_toEndOf="@+id/id_SeccionesPermisos_UsuarioEmpleado"
@@ -41,6 +40,22 @@
         app:layout_constraintStart_toStartOf="@+id/id_SeccionesPermisos_UsuarioEmpleado"
         app:layout_constraintTop_toTopOf="@+id/id_SeccionesPermisos_UsuarioEmpleado"
         app:layout_constraintVertical_bias="0.0">
+
+        <TextView
+            android:id="@+id/txt_TituloPermisos_UsuarioEmpleado"
+            android:layout_width="250dp"
+            android:layout_height="33dp"
+            android:layout_marginStart="60dp"
+            android:layout_marginTop="12dp"
+            android:fontFamily="sans-serif"
+            android:paddingTop="2dp"
+            android:text="Permisos del usuario(a):"
+            android:textAlignment="center"
+            android:textAppearance="@style/TextAppearance.AppCompat.Small"
+            android:textColor="@color/black"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:typeface="normal" />
 
         <ScrollView
             android:id="@+id/sv_ScrollVertical_PermisosUsuarioEmpleado"
@@ -53,22 +68,6 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/txt_TituloPermisos_UsuarioEmpleado"
-                    android:layout_width="250dp"
-                    android:layout_height="33dp"
-                    android:layout_marginTop="12dp"
-                    android:fontFamily="sans-serif"
-                    android:paddingTop="2dp"
-                    android:paddingEnd="15dp"
-                    android:text="Permisos del usuario(a):"
-                    android:textAlignment="center"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
-                    android:textColor="@color/black"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:typeface="normal" />
 
                 <TextView
                     android:id="@+id/txt_InfoPermisos_UsuarioEmpleado"
@@ -84,7 +83,6 @@
                     android:textSize="20sp"
                     android:textStyle="italic"
                     android:typeface="normal" />
-
 
                 <CheckBox
                     android:id="@+id/btn_PermisoLeer"
@@ -234,23 +232,24 @@
 
                 <TextView
                     android:id="@+id/txt_MensajePermisos_UsuarioEmpleado"
-                    android:layout_width="328dp"
-                    android:layout_height="201dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
                     android:layout_marginTop="15dp"
                     android:fontFamily="sans-serif"
                     android:textAlignment="center"
                     android:textColor="@color/black"
-                    android:textSize="30sp"
+                    android:textSize="25sp"
                     android:textStyle="bold"
                     android:typeface="normal"
                     android:visibility="gone" />
 
             </LinearLayout>
-        </ScrollView>
-    </LinearLayout>
 
+        </ScrollView>
+
+    </LinearLayout>
 
     <View
         android:id="@+id/id_VistaDerechosCopy"
@@ -264,29 +263,11 @@
 
     <TextView
         android:id="@+id/txt_DerechosCopy"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
         android:fontFamily="sans-serif"
-        android:text="© Copyright - Municipalidad de Turrialba."
-        android:textAlignment="center"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
-        android:textColor="@color/black"
-        android:textSize="18sp"
-        android:textStyle="bold|italic"
-        android:typeface="normal"
-        app:layout_constraintBottom_toTopOf="@+id/txt_DerechosCopy1"
-        app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintVertical_bias="0.65" />
-
-    <TextView
-        android:id="@+id/txt_DerechosCopy1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:fontFamily="sans-serif"
-        android:text="Todos los derechos reservados."
+        android:text="@string/DerechosAutor"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -295,7 +276,7 @@
         android:typeface="normal"
         app:layout_constraintBottom_toBottomOf="@+id/id_VistaDerechosCopy"
         app:layout_constraintEnd_toEndOf="@+id/id_VistaDerechosCopy"
-        app:layout_constraintHorizontal_bias="0.495"
-        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy" />
+        app:layout_constraintStart_toStartOf="@+id/id_VistaDerechosCopy"
+        app:layout_constraintTop_toTopOf="@+id/id_VistaDerechosCopy" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

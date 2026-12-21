@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     tools:context=".moduloAdministracionArchivos.ArchivoRecienteFragment">
 
-
     <View
         android:id="@+id/id_SeccionArchivosRecientes_Informativa"
         android:layout_width="356dp"
@@ -33,7 +32,7 @@
 
     <TextView
         android:id="@+id/txt_ArchivosRecientes_Bienvenida"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_alignTop="@+id/id_SeccionArchivosRecientes_Informativa"
         android:layout_alignEnd="@+id/id_SeccionArchivosRecientes_Informativa"
@@ -43,7 +42,7 @@
         android:gravity="center"
         android:paddingTop="0dp"
         android:paddingEnd="25dp"
-        android:text="¡Bienvenido(a) al apartado de archivos recientes de MuniTurrialba!"
+        android:text="¡Bienvenido(a) a los archivos recientes!"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.AppCompat.Small"
         android:textColor="@color/black"
@@ -189,7 +188,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_CompartirArchivosRecientes"
-                    android:layout_width="180dp"
+                    android:layout_width="190dp"
                     android:layout_height="63dp"
                     android:layout_marginStart="5dp"
                     android:layout_marginTop="25dp"
@@ -214,7 +213,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_VisualizarArchivosRecientes"
-                    android:layout_width="250dp"
+                    android:layout_width="280dp"
                     android:layout_height="63dp"
                     android:layout_marginStart="5dp"
                     android:layout_marginTop="25dp"
@@ -236,13 +235,15 @@
                     app:iconPadding="8dp"
                     app:iconSize="40dp"
                     app:iconTint="@color/black" />
+
             </LinearLayout>
+
         </HorizontalScrollView>
 
         <HorizontalScrollView
             android:id="@+id/hsv_ScrollHorizontal_ArchivosRecientes"
             android:layout_width="match_parent"
-            android:layout_height="350dp"
+            android:layout_height="wrap_content"
             android:layout_marginStart="0dp"
             android:layout_marginTop="15dp"
             android:layout_marginEnd="0dp"
@@ -785,8 +786,8 @@
 
         <TextView
             android:id="@+id/txt_MensajeArchivosRecientes"
-            android:layout_width="392dp"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_alignTop="@+id/id_seccionesArchivosRecientes"
             android:layout_alignParentStart="true"
             android:layout_alignParentEnd="true"
@@ -796,7 +797,7 @@
             android:fontFamily="sans-serif"
             android:textAlignment="center"
             android:textColor="@color/black"
-            android:textSize="30sp"
+            android:textSize="25sp"
             android:textStyle="bold"
             android:visibility="gone" />
 

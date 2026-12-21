@@ -13,6 +13,7 @@ import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.widget.CheckBox;
@@ -42,6 +43,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+
 public class ReporteUsuarioInfoActivity extends AppCompatActivity {
 
     //Variable para usar el ViewBinding de esta clase.
@@ -54,8 +56,8 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
             margenCheckBox, margenTop, paddingTopContenido, paddingStartContenido, paddingEndContenido;
 
     TableRow.LayoutParams parametrosCheckBox, parametrosContenido;
-
     String tipoAccionRecorrido, tipoRegresoRecorrido;
+
     TableRow nuevaFila;
     CheckBox campoCheckBox;
 
@@ -63,8 +65,9 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
     ArrayList<ExtensionInicioSesionEntitie> Lista_Tabla = new ArrayList<>();
 
 
-    //Interfaz que contiene los métodos de la entidad FAQ.
+    //Interfaz que contiene los métodos de la entidad inicio de sesión.
     InicioSesionInterface inicioSesionInterface;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,15 +85,25 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
         listaUsuarioInfoBinding.txtMensajeInfoUsuarioLista.setVisibility(GONE);
 
         try {
+            //Sirve para que la aplicación siempre este en vertical:
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
+            /* Aqui lo que se hace es obtener todos los datos para saber quién y donde se debe -
+             * de regresar luego de terminar la acción que se estaria haciendo en esta clase. */
             tipoAccionRecorrido = getIntent().getStringExtra("Tipo_De_Accion");
             tipoRegresoRecorrido = getIntent().getStringExtra("Regresar");
 
-            SharedPreferences archivoXML = this.getSharedPreferences(
-                    "Archivo_Autenticacion", Context.MODE_PRIVATE);
 
-            String tokenGuardado = archivoXML.getString("JWT_token", null);
+            /* Aqui lo que se esta haciendo es obtener tanto el token de acceso como del token refrescado, -
+             * esto porque se va a necesitar más adelante. */
+            SharedPreferences archivoXML = this.getSharedPreferences("Archivo_Autenticacion", Context.MODE_PRIVATE);
+            String tokenAccesoGuardado = archivoXML.getString("JWT_tokenAcceso", null);
+            String tokenRefrescadoGuardado = archivoXML.getString("JWT_tokenRefrescado", null);
+
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.setTooltipText("Sirve para buscar el nombre de un usuario(a) respectivamente. ");
+            }
 
             listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
                     @Override
@@ -100,7 +113,7 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
 
                     @Override
                     public boolean onQueryTextSubmit(String query) {
-                        BuscarPrioridad(tokenGuardado, datosOrdenados, query);
+                        BuscarUsuarios(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, query);
                         listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.clearFocus();
                         return true;
                     }
@@ -109,16 +122,20 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
             listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.setOnCloseListener(new SearchView.OnCloseListener() {
                     @Override
                     public boolean onClose() {
-                        BuscarPrioridad(tokenGuardado, datosOrdenados, "true");
+                        BuscarUsuarios(tokenAccesoGuardado, tokenRefrescadoGuardado, datosOrdenados, "true");
                         listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.clearFocus();
                         listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.setIconifiedByDefault(true);
                         return false;
                     }
                 });
 
+
+            /* Aqui lo que se esta haciendo es validar que tipo de clase del reporte de usuario esta solicitando -
+             * la información de los inicios de sesión de los usuarios(as) respectivamente. */
             if("Generar_ReporteUsuario".equals(tipoAccionRecorrido)) {
-                listaUsuarioInfoBinding.btnConfirmarInfoUsuarioLista.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteUsuarioInfoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaUsuarioInfoBinding.btnConfirmarInfoUsuarioLista.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteUsuarioInfoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de añadir estos registros extras?")
                             .setTitle("Confirmar Registro Extra.");
 
@@ -143,8 +160,9 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
             }
 
             if("Editar_ReporteUsuario".equals(tipoAccionRecorrido)) {
-                listaUsuarioInfoBinding.btnConfirmarInfoUsuarioLista.setOnClickListener(v -> { AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteUsuarioInfoActivity.this);
-                    construirAlerta.setIcon(R.drawable.icono_advertencia);
+                listaUsuarioInfoBinding.btnConfirmarInfoUsuarioLista.setOnClickListener(v -> {
+                    AlertDialog.Builder construirAlerta = new AlertDialog.Builder(ReporteUsuarioInfoActivity.this);
+                    construirAlerta.setIcon(R.drawable.icono_confirmar);
                     construirAlerta.setMessage("¿Esta completamente seguro(a) de añadir estos registros extras?")
                             .setTitle("Confirmar Registro Extra.");
 
@@ -168,7 +186,7 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                 });
             }
 
-            MostrarReportesUsuario(tokenGuardado, null, false);
+            MostrarIniciosSesion(tokenAccesoGuardado, tokenRefrescadoGuardado, null, false);
 
         } catch (Exception error) {
             listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.setVisibility(GONE);
@@ -196,15 +214,15 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
             ejecutarMensaje.show();
         }
 
+        //Esto sirve para detectar cuando el usuario(a) quiera regresarse hacia atrás:
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                /* Aqui lo que se esta haciendo es validar que tipo de clase se debe de regresar cuando el -
+                 * usuario(a) decida darle al botón de hacia atrás respectivamente. */
                 if("ReporteUsuarioGenerar".equals(tipoRegresoRecorrido)) {
                     Intent intentRegreso = new Intent(ReporteUsuarioInfoActivity.this, ReporteUsuarioGenerarActivity.class);
 
-                    /* Si regresa a: ReporteUsuarioGenerarActivity, quiere decir que el usuario no quiso añadir otro -
-                     * dato, por lo que entonces se indica que la autorización estaria en falso para que muestre los -
-                     * datos que el usuario selecciono originalmente. */
                     ReporteUsuarioGenerarActivity.Autorizacion = false;
 
                     startActivity(intentRegreso);
@@ -215,9 +233,6 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                 if("ReporteUsuarioEditar".equals(tipoRegresoRecorrido)) {
                     Intent intentRegreso = new Intent(ReporteUsuarioInfoActivity.this, ReporteUsuarioEditarActivity.class);
 
-                    /* Si regresa a: ReporteUsuarioGenerarActivity, quiere decir que el usuario no quiso añadir otro -
-                     * dato, por lo que entonces se indica que la autorización estaria en falso para que muestre los -
-                     * datos que el usuario selecciono originalmente. */
                     ReporteUsuarioEditarActivity.Autorizacion = false;
 
                     startActivity(intentRegreso);
@@ -229,19 +244,22 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
     }
 
 
-    private void BuscarPrioridad(String tokenUsuario, List<ExtensionInicioSesionEntitie> listaDatos, String textoIngresado) {
+    /* Metodo que sirve para buscar los inicios de sesión dentro de la aplicación -
+     * móvil respectivamente. */
+    private void BuscarUsuarios(String tokenAcceso, String tokenRefrescado, List<ExtensionInicioSesionEntitie> listaDatos,
+                                 String textoIngresado) {
         try {
             List<ExtensionInicioSesionEntitie> datosFiltrados = new ArrayList<>();
 
             if (textoIngresado.isEmpty() || textoIngresado.equals("true")) {
                 datosFiltrados.addAll(listaDatos);
-                MostrarReportesUsuario(tokenUsuario, datosFiltrados, false);
+                MostrarIniciosSesion(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
             } else {
                 for (ExtensionInicioSesionEntitie inicioSesionEntitie : listaDatos) {
                     String nombreEmpleado = inicioSesionEntitie.getNombre().toLowerCase().trim();
 
-                    if (nombreEmpleado.contains(textoIngresado.toLowerCase())) {
+                    if (nombreEmpleado.contains(textoIngresado.toLowerCase().trim())) {
                         datosFiltrados.add(inicioSesionEntitie);
                     }
                 }
@@ -259,10 +277,10 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                     AlertDialog ejecutarMensaje = construirAlerta.create();
                     ejecutarMensaje.show();
 
-                    MostrarReportesUsuario(tokenUsuario, datosFiltrados, false);
+                    MostrarIniciosSesion(tokenAcceso, tokenRefrescado, datosFiltrados, false);
 
                 } else {
-                    MostrarReportesUsuario(tokenUsuario, datosFiltrados, true);
+                    MostrarIniciosSesion(tokenAcceso, tokenRefrescado, datosFiltrados, true);
                 }
             }
 
@@ -294,22 +312,37 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
     }
 
 
-    private void MostrarReportesUsuario(String tokenUsuario, List<ExtensionInicioSesionEntitie> listaActualizada, Boolean autorizacion) {
+    /* Metodo que sirve para mostrar todos los inicios de sesión de los usuarios(as) dentro -
+     * de la aplicación móvil respectivamente. */
+    private void MostrarIniciosSesion(String tokenAcceso, String tokenRefrescado, List<ExtensionInicioSesionEntitie> listaActualizada,
+                                      Boolean autorizacion) {
 
-        inicioSesionInterface = ConexionAPI.Conexion_API_Inicio_Sesion(this);
+        /* Aqui lo que se valida es si el usuario(a) puede usar o no el token refrescado, de -
+         * forma que asi se pueda tener un buen manejo en cuanto al uso de los tokens, ya que -
+         * como tal el que se debe de usar en primera instancia es el token de acceso. */
+        if(ReporteUsuarioFragment.reporteUsuarios_PermitirTokenRefrescado == false) {
+            inicioSesionInterface = ConexionAPI.Conexion_API_Inicio_Sesion(this, false);
 
-        Call<List<ExtensionInicioSesionEntitie>> mostrarUsuarios = inicioSesionInterface.obtenerUsuarios(tokenUsuario);
+        } else {
+            inicioSesionInterface = ConexionAPI.Conexion_API_Inicio_Sesion(this, true);
+        }
 
-        mostrarUsuarios.enqueue(new Callback<List<ExtensionInicioSesionEntitie>>() {
+        /* Aqui lo que se esta haciendo es realizar la solicitud necesaria para obtener todos los -
+         * inicios de sesión de los usuarios(as) desde el API. */
+        Call<List<ExtensionInicioSesionEntitie>> mostrarSesionUsuarios = inicioSesionInterface.obtenerSesionUsuarios(tokenAcceso, tokenRefrescado);
+
+        mostrarSesionUsuarios.enqueue(new Callback<List<ExtensionInicioSesionEntitie>>() {
             @Override
             public void onResponse(Call<List<ExtensionInicioSesionEntitie>> call, Response<List<ExtensionInicioSesionEntitie>> response) {
                 if (response.isSuccessful()) {
+                    //Se resetean las variables:
                     Boolean mostrarInfoDefecto = false;
-
                     listaUsuarioInfoBinding.tblTablaContenidoInfoUsuariosLista.removeAllViews();
                     listaUsuarioInfoBinding.tbrPrimeraFilaContenidoInfoUsuariosLista.setVisibility(GONE);
                     listaUsuarioInfoBinding.btnSeleccionDatoInfoUsuariosLista.setVisibility(GONE);
 
+                    /* Aqui lo que se hace es ordenar los datos recibidos por medio -
+                     * del nombre. */
                     datosOrdenados = response.body();
                     datosOrdenados.sort(new Comparator<ExtensionInicioSesionEntitie>() {
                         @Override
@@ -318,7 +351,10 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                         }
                     });
 
-
+                    /* Aqui lo que se esta haciendo es validar si el usuario(a) utilizo o no el botón de -
+                     * búsqueda, de forma que muestre la información de aquello a lo que consulto. Pero, -
+                     * si resulta que la autorización es un falso, entonces quiere decir que no busco nada, -
+                     * por lo que se mostraria la información sin ningún tipo de cambio respectivo. */
                     if(autorizacion != false) {
                         listaUsuarioInfoBinding.tblTablaContenidoInfoUsuariosLista.removeAllViews();
 
@@ -356,7 +392,6 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionInicioSesionEntitie inicioSesionEntitie = listaActualizada.get(i);
                             String Nombre  = inicioSesionEntitie.getNombre().trim();
@@ -476,7 +511,6 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                             campoUltimaConexion.setTextColor(Color.BLACK);
                             campoUltimaConexion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -533,7 +567,6 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                             parametrosContenido.setMarginStart(margenContenido);
                             parametrosCheckBox.setMarginStart(margenCheckBox);
                             parametrosCheckBox.setMarginEnd(margenCheckBox);
-
 
                             ExtensionInicioSesionEntitie inicioSesionEntitie = datosOrdenados.get(i);
                             String Nombre  = inicioSesionEntitie.getNombre().trim();
@@ -653,7 +686,6 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                             campoUltimaConexion.setTextColor(Color.BLACK);
                             campoUltimaConexion.setTextSize(TamañoLetraContenido);
 
-
                             nuevaFila.addView(campoCheckBox);
                             nuevaFila.addView(campoNombre);
                             nuevaFila.addView(campoApellidos);
@@ -676,10 +708,13 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
 
                 } else {
                     try {
+                        /* Esto permite leer el error del Body, de modo -
+                         * que sirva en el debug. */
                         String error = response.errorBody().string();
                         int errorRaw = response.raw().code();
 
                         if(errorRaw == 401) {
+                            ReporteUsuarioFragment.reporteUsuarios_PermitirTokenRefrescado = true;
                             error = " Se finalizo la sesión de su cuenta.";
                         }
 
@@ -707,7 +742,15 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                         AlertDialog ejecutarMensaje = construirAlerta.create();
                         ejecutarMensaje.show();
 
+                        /* Este sirve solo para el logcat:
+                         * System.out.println(error); */
                     } catch (Exception error) {
+                        /* El printStackTrace(), sirve para aspectos de depuración.
+                         * Esto debido a que ayuda a entender donde y porque ocurrio -
+                         * un error durante la ejecución del proyecto. En este caso -
+                         * las excepciones respectivamente.
+                         *
+                         * error.printStackTrace(); */
                         listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.setVisibility(GONE);
                         listaUsuarioInfoBinding.txtTituloInfoUsuarioLista.setVisibility(GONE);
 
@@ -738,6 +781,8 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<List<ExtensionInicioSesionEntitie>> call, Throwable t) {
+                /* Sirve para ver en que fallo, el usuario(a) no lo debe ver:
+                 * Toast.makeText(ReporteUsuarioInfoActivity.this, t.getLocalizedMessage(), Toast.LENGTH_SHORT).show(); */
                 listaUsuarioInfoBinding.svBuscarInfoUsuarioLista.setVisibility(GONE);
                 listaUsuarioInfoBinding.txtTituloInfoUsuarioLista.setVisibility(GONE);
 
@@ -766,6 +811,8 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para parsear las propiedades utilizadas para que sean acordes -
+     * a las mismas que fueron colocadas dentro de su layout respectivo. */
     private Integer ConvertirPropiedades(int tipoPropiedad, int tamañoPropiedad) {
         int resultado = 0;
 
@@ -783,13 +830,15 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de generar -
+     * un reporte de usuario respectivamente. */
     private void VistaConfirmarRegistroGenerar() {
         try {
             Integer cantidadChecks = 0;
             ExtensionInicioSesionEntitie datoSeleccionado = null;
 
-            /* En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: -
-             * "Lista_Tabla", el cual contiene la lista con los nuevos datos que el usuario selecciono. */
+            /* Aqui lo que esta haciendo es recorrer toda la tabla en donde están los inicios de sesión de los -
+             * usuarios(as), para buscar aquellos datos que fueron seleccionados por el usuario(a). */
             for (int i = 0; i < listaUsuarioInfoBinding.tblTablaContenidoInfoUsuariosLista.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) listaUsuarioInfoBinding.tblTablaContenidoInfoUsuariosLista.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -801,15 +850,9 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
                 }
             }
 
-
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteUsuarioGenerar = new Intent(ReporteUsuarioInfoActivity.this, ReporteUsuarioGenerarActivity.class);
 
-                /* Luego de eso, simplemente se llevaria la nueva lista a: ReporteUsuarioGenerarActivity, para que el usuario, -
-                 * pueda ver los nuevos datos.
-                 *
-                 * Además, también se manda un true en su autorización para que así en: ReporteUsuarioGenerarActivity, pueda -
-                 * realizar el procedimiento que corresponde para mostrar la nueva lista. */
                 intentReporteUsuarioGenerar.putParcelableArrayListExtra("Tabla_ReportesUsuarios_Guardado", Lista_Tabla);
 
                 ReporteUsuarioGenerarActivity.Autorizacion = true;
@@ -862,13 +905,13 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
     }
 
 
+    /* Metodo que sirve para llevar el usuario(a) hacia la vista de editar -
+     * un reporte de usuario respectivamente. */
     private void VistaConfirmarRegistroEditar() {
         try {
             Integer cantidadChecks = 0;
             ExtensionInicioSesionEntitie datoSeleccionado = null;
 
-            /* En esta primera parte buscara y guardara los datos seleccionados dentro de una lista llamada: -
-             * "Lista_Tabla", el cual contiene la lista con los nuevos datos que el usuario selecciono. */
             for (int i = 0; i < listaUsuarioInfoBinding.tblTablaContenidoInfoUsuariosLista.getChildCount(); i++) {
                 TableRow registroDatos = (TableRow) listaUsuarioInfoBinding.tblTablaContenidoInfoUsuariosLista.getChildAt(i);
                 CheckBox seleccionDato = (CheckBox) registroDatos.getChildAt(0);
@@ -884,11 +927,6 @@ public class ReporteUsuarioInfoActivity extends AppCompatActivity {
             if (cantidadChecks != 0 && datoSeleccionado != null) {
                 Intent intentReporteUsuarioEditar = new Intent(ReporteUsuarioInfoActivity.this, ReporteUsuarioEditarActivity.class);
 
-                /* Luego de eso, simplemente se llevaria la nueva lista a: ReporteUsuarioGenerarActivity, para que el usuario, -
-                 * pueda ver los nuevos datos.
-                 *
-                 * Además, también se manda un true en su autorización para que así en: ReporteUsuarioGenerarActivity, pueda -
-                 * realizar el procedimiento que corresponde para mostrar la nueva lista. */
                 intentReporteUsuarioEditar.putParcelableArrayListExtra("ListaDatos_DocumentoPDF_Seleccionado", Lista_Tabla);
 
                 ReporteUsuarioEditarActivity.Autorizacion = true;

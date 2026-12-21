@@ -7,12 +7,10 @@
     android:layout_height="match_parent"
     android:background="@color/gris">
 
-
     <FrameLayout
         android:id="@+id/framL_PlantillaControlEmpleados"
         android:layout_width="0dp"
         android:layout_height="0dp"
-
         android:background="@drawable/turrialba"
         app:layout_constraintBottom_toTopOf="@+id/btnV_BarraNavegacion_ControlEmpleados"
         app:layout_constraintEnd_toEndOf="parent"
@@ -24,7 +22,6 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/btnV_BarraNavegacion_ControlEmpleados"
         android:layout_width="match_parent"
-
         android:layout_height="wrap_content"
         android:background="@color/gris"
         app:activeIndicatorLabelPadding="6dp"
@@ -36,6 +33,5 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:menu="@menu/barra_opciones_control_empleados" />
-
 
 </androidx.constraintlayout.widget.ConstraintLayout>

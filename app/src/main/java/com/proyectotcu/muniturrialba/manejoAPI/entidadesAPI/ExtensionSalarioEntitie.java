@@ -45,6 +45,7 @@ public class ExtensionSalarioEntitie implements Parcelable {
     @Expose
     private String descripcion;
 
+
     protected ExtensionSalarioEntitie(Parcel tipo) {
         nombre = tipo.readString();
         apellido_1 = tipo.readString();
